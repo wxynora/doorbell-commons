@@ -476,21 +476,24 @@ export function createWorld(plotDefinitions = [], houseLevel = 1, houseStyle = "
       }
     }
     {
-      // Fill the existing crown from within. A separate seed preserves every other tree.
+      // Thin only the inner fill, keeping every retained leaf at its original pose.
       const fillRandom = seededRandom(9417);
       for (const tip of tips)
         for (let k = 0; k < (denser ? 150 : 100); k++) {
           const a = fillRandom() * Math.PI * 2,
             v = Math.acos(2 * fillRandom() - 1),
             r = 0.16 + fillRandom() * 0.58;
+          const scale = [0.12 + fillRandom() * 0.09, 0.19 + fillRandom() * 0.13, 0.16];
+          const rotation = [fillRandom() * 2 - 1, fillRandom() * 6, fillRandom() * 2];
+          if (k % 2 !== 0) continue;
           tl.add(
             [
               tip[0] * 0.72 + Math.cos(a) * Math.sin(v) * r,
               tip[1] - 0.06 + Math.cos(v) * r * 0.6,
               tip[2] * 0.72 + Math.sin(a) * Math.sin(v) * r,
             ],
-            [0.12 + fillRandom() * 0.09, 0.19 + fillRandom() * 0.13, 0.16],
-            [fillRandom() * 2 - 1, fillRandom() * 6, fillRandom() * 2],
+            scale,
+            rotation,
             ["#75964d", "#94b15e", "#b5c978", "#819e50", "#a6bd6b"][k % 5],
           );
         }
