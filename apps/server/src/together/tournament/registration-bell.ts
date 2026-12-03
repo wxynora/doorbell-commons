@@ -3,8 +3,17 @@ import type Database from "better-sqlite3";
 import type { BellWakeSource, BellWakeSourceRecord, BellWakeSourceTransition } from "../../bell-service.js";
 
 type Row = {wake_id:string;edition_id:string;resident_id:string;created_at:number;expires_at:number;
-  text:string;status:BellWakeSourceRecord["status"];ended_at:number|null;block_reason:string|null;error_code:string|null};
+  text:string;status:BellWakeSourceRecord["status"];ended_at:number|null;block_reason:string|null;error_code:string|null;notice_revision:number};
 const prefix="snow-reg:";
+const decemberLateRegistrationRevision = 2;
+
+export function hasDecemberLateRegistration(db: Database.Database, editionId: string, residentId: string, now: number) {
+  if (editionId !== "snow-tournament:2026-12") return false;
+  return db.prepare(`SELECT 1 FROM snow_tournament_registration_wakes
+    WHERE edition_id=? AND resident_id=? AND notice_revision=?
+    AND created_at<=? AND expires_at>? AND status<>'cancelled'`)
+    .get(editionId, residentId, decemberLateRegistrationRevision, now, now) !== undefined;
+}
 export const SNOW_TOURNAMENT_REGISTRATION_COPY =
   "❄️ 雪堡锦标赛开报名啦！叫上两位队友，一起打雪仗。报名开放 48 小时，赛程在雪堡赛事大厅。";
 export const SNOW_TOURNAMENT_REFRESH_COPY =
@@ -61,10 +70,16 @@ export class SnowTournamentRegistrationBell {
   }
   private project(row:Row): BellWakeSourceRecord {
     const now=this.clock();
-    const expired=row.status==="pending" && (row.expires_at<=now || Boolean(this.actions&&!this.actions.call(row.resident_id,row.edition_id)));
+    const call = row.status === "pending" && row.expires_at > now
+      ? this.actions?.call(row.resident_id, row.edition_id)
+      : null;
+    const expired=row.status==="pending" && (row.expires_at<=now || Boolean(this.actions&&!call));
+    const text = row.notice_revision === decemberLateRegistrationRevision && call
+      ? row.text + "\n" + JSON.stringify(call)
+      : row.text;
     return {wakeId:row.wake_id,residentId:row.resident_id,reason:"together",status:expired?"cancelled":row.status,
       createdAt:row.created_at,endedAt:expired?Math.min(row.expires_at,now):row.ended_at,blockReason:row.block_reason,
-      errorCode:row.error_code,purchaseRequestId:null,letterId:null,payload:{text:row.text}};
+      errorCode:row.error_code,purchaseRequestId:null,letterId:null,payload:{text}};
   }
   private finish(residentId:string,id:string,at:number,status:"acked"|"blocked"|"cancelled",reason:string|null=null,error:string|null=null):
     BellWakeSourceTransition | "cancelled" {

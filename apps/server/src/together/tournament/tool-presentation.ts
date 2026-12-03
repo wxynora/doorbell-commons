@@ -20,14 +20,14 @@ export function snowTeamOptionLabel(binding:Binding,state:Teams,name:(id:string)
 
 /** Only the action's own facts; never append the lobby, rules or channel history. */
 export function snowTeamReceipt(value:unknown,edition:SnowTournamentEdition,residents:{id:string;name:string}[]) {
-  const result=value as {ok:boolean;kind:string;offerKind?:string;team?:{id:string;name:string};resident?:{id:string};roundId?:string;status?:string};
+  const result=value as {ok:boolean;kind:string;offerKind?:string;lateRegistration?:boolean;team?:{id:string;name:string};resident?:{id:string};roundId?:string;status?:string};
   if (result.kind==="rename") return {ok:result.ok,kind:result.kind,teamName:result.team!.name};
   const team=edition.teams.find(team=>team.id===result.team?.id);
   const resident=residents.find(member=>member.id===result.resident?.id);
   const roster=team?.members.map(member=>member.name).join("、");
   let text:string|undefined;
   switch(result.kind){
-    case "register":text="报名已登记。自由组队开始时会响铃通知你。";break;
+    case "register":text=result.lateRegistration ? "报名已登记。现在可以建队或申请加入队伍。" : "报名已登记。自由组队开始时会响铃通知你。";break;
     case "create":text=`已创建『${team!.name}』，你是队长。当前成员：${roster}（${team!.members.length}/3）。`;break;
     case "invite":text=`已邀请${resident!.name}加入『${team!.name}』，等待对方接受。`;break;
     case "request":text=`已申请加入『${team!.name}』，等待队长确认。`;break;

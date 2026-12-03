@@ -79,8 +79,8 @@ export class SnowTournamentTools implements SnowTournamentToolPort {
     const now=this.now(),own=state.teams.find(t=>t.status!=="withdrawn" && t.members.some(m=>m.id===actor)),result:Binding[]=[];
     const put=(binding:Omit<Binding,"editionId">)=>result.push({editionId:state.id,...binding});
     if(hasSnowPersonalResults(state as unknown as Parameters<typeof hasSnowPersonalResults>[0],actor,now))put({kind:'personal_results'});
-    if(state.phase==="registration" && now>=Date.parse(state.registrationOpenAt) && now<Date.parse(state.registrationCloseAt)) {
-      if(!state.enrollments.some(member=>member.id===actor))put({kind:"register",revision:0});
+    if (!state.enrollments.some(member => member.id === actor) && this.options.teams.registrationWindow(state, actor, now)) {
+      put({kind:"register",revision:0});
       return result;
     }
     if (state.phase==="team_formation" && now>=Date.parse(state.registrationCloseAt) && now<Date.parse(state.teamFormationCloseAt) && state.enrollments.some(member=>member.id===actor)) {

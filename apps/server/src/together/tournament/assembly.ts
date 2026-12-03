@@ -8,7 +8,7 @@ import { SnowTournamentResults, type SnowTournamentEnginePort } from "./results.
 import { SnowTournamentScheduler, startSnowTournamentClock, type SnowTournamentScheduleHost } from "./scheduler.js";
 import { monthlyWindow, type MonthlySnowSeason } from "./calendar.js";
 import { SnowTournamentMatchHost, type HostBattle, type SnowMatchEngine, type SnowBattleFrame } from "./match-host.js";
-import { SnowTournamentRegistrationBell } from "./registration-bell.js";
+import { hasDecemberLateRegistration, SnowTournamentRegistrationBell } from "./registration-bell.js";
 import { SnowTournamentSettlement, type SnowTournamentEconomy } from "./settlement.js";
 import { SnowTournamentPlayerSignals } from "./player-signals.js";
 import { snowTournamentForResident } from "./resident-facade.js";
@@ -43,7 +43,8 @@ export function createSnowTournamentDomain(db:Database.Database, dependencies:{
   };
 }) {
   const store=new SnowTournamentStore(db);
-  const teams=new SnowTournamentTeamService(store,dependencies.identity);
+  const teams=new SnowTournamentTeamService(store,dependencies.identity,
+    (editionId, residentId, now) => hasDecemberLateRegistration(db, editionId, residentId, now));
   const runtime=dependencies.runtime;
   const now=dependencies.now??Date.now;
   const configuredSeason=runtime?.season??dependencies.schedule?.season;

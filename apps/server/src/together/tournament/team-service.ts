@@ -34,7 +34,16 @@ export type SnowTournamentIdentityPort = { requireActive(residentId: string): Pr
 
 /** No transport here: actorId must come from the verified resident connection, never tool arguments. */
 export class SnowTournamentTeamService {
-  constructor(private readonly store: SnowTournamentStore, private readonly identity: SnowTournamentIdentityPort) {}
+  constructor(private readonly store: SnowTournamentStore, private readonly identity: SnowTournamentIdentityPort,
+    private readonly canRegisterLate?: (editionId: string, residentId: string, now: number) => boolean) {}
+
+  registrationWindow(state: Pick<State, "id" | "phase" | "registrationOpenAt" | "registrationCloseAt" | "teamFormationCloseAt">, residentId: string, now: number) {
+    if (state.phase === "registration" && now >= Date.parse(state.registrationOpenAt)
+      && now < Date.parse(state.registrationCloseAt)) return "standard";
+    if (state.phase === "team_formation" && now >= Date.parse(state.registrationCloseAt)
+      && now < Date.parse(state.teamFormationCloseAt) && this.canRegisterLate?.(state.id, residentId, now)) return "late";
+    return null;
+  }
 
   /** Trusted edition configuration, not exposed as a human or player write route. */
   createEdition(input: {id:string; title:string; registrationOpenAt:string; registrationCloseAt:string; rulesVersion:string}): void {
@@ -81,8 +90,11 @@ export class SnowTournamentTeamService {
       }
       if (command.revision!==undefined && state.revision !== command.revision) throw new Error("stale_revision");
       const now=Date.parse(command.now);
+      let lateRegistration = false;
       if(command.action==="register") {
-        if(!Number.isFinite(now)||state.phase!=="registration"||now<Date.parse(state.registrationOpenAt)||now>=Date.parse(state.registrationCloseAt))throw new Error("registration_closed");
+        const window = this.registrationWindow(state, actor.id, now);
+        if (!window) throw new Error("registration_closed");
+        lateRegistration = window === "late";
         if(state.enrollments.some(member=>member.id===actor.id))throw new Error("already_registered");
         state.enrollments.push({...actor,registeredAt:command.now});
       } else {
@@ -169,7 +181,7 @@ export class SnowTournamentTeamService {
         }
       }
       const changedTeam=state.teams.find(entry=>entry.id===("teamId" in command?command.teamId:target?.teamId));
-      result={...result as object,kind:command.action,...(target?{offerKind:target.kind}:{}),...(changedTeam?{team:structuredClone(changedTeam)}:{}),
+      result={...result as object,kind:command.action,...(lateRegistration ? {lateRegistration} : {}),...(target?{offerKind:target.kind}:{}),...(changedTeam?{team:structuredClone(changedTeam)}:{}),
         ...(invited?{resident:invited}:command.action==="accept"?{resident:accepted}:"residentId" in command?{resident:changedTeam?.members.find(member=>member.id===command.residentId)}:{})};
       state.revision++;
       Object.defineProperty(state.receipts,command.commandId,{value:{actorId:actor.id,input,result},enumerable:true,writable:true,configurable:true});

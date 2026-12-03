@@ -7,7 +7,7 @@ import {snowTeamHasOpenSeat} from "./roster.js";
 type Kind="formation"|"invite"|"request";
 type Row={wake_id:string;edition_id:string;resident_id:string;kind:Kind;reference:string;created_at:number;expires_at:number;
   status:BellWakeSourceRecord["status"];ended_at:number|null;block_reason:string|null;error_code:string|null};
-type Edition={id:string;phase:string;registrationCloseAt:string;teamFormationCloseAt:string;enrollments:{id:string}[];
+type Edition={id:string;phase:string;registrationCloseAt:string;teamFormationCloseAt:string;enrollments:{id:string;registeredAt?:string}[];
   teams:{id:string;name:string;captainId:string|null;status:string;members:{id:string}[]}[];
   offers:{id:string;kind:string;teamId:string;residentId:string;fromCaptainId?:string}[]};
 type Choice={label:string;call:{op:string;args:{option:string}}};
@@ -26,7 +26,7 @@ export class SnowTournamentTeamSignals {
   private events(state:Edition):{residentId:string;kind:Kind;reference:string}[]{
     const now=this.now();
     if(state.phase!=="team_formation"||now<Date.parse(state.registrationCloseAt)||now>=Date.parse(state.teamFormationCloseAt))return [];
-    const events=state.enrollments.filter(member=>this.options.eligible(member.id)).map(member=>({residentId:member.id,kind:"formation" as Kind,reference:state.id}));
+    const events=state.enrollments.filter(member => (member.registeredAt ?? "") < state.registrationCloseAt && this.options.eligible(member.id)).map(member=>({residentId:member.id,kind:"formation" as Kind,reference:state.id}));
     if(now>=Date.parse(state.teamFormationCloseAt)-3_600_000){
       for(const member of state.enrollments){
         if(this.options.eligible(member.id)&&!state.teams.some(team=>team.status!=="withdrawn"&&team.members.some(other=>other.id===member.id)))

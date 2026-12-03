@@ -30,6 +30,15 @@ export function weekendCalendar(closeAt: string, roundCount = 5): SnowTournament
 
 /** The approved November date change does not alter the monthly default. */
 export function calendarForEdition(editionId:string,closeAt:string,roundCount=5):SnowTournamentCalendar {
+  if (editionId === "snow-tournament:2026-12") {
+    const base = weekendCalendar(closeAt, roundCount);
+    const postpone = (time: string) => new Date(Date.parse(time) + 2 * day).toISOString();
+    return {
+      roundRobinAt: base.roundRobinAt.map(postpone),
+      semifinalAt: postpone(base.semifinalAt),
+      finalAt: postpone(base.finalAt),
+    };
+  }
   if(editionId!=="snow-tournament:2026-11")return weekendCalendar(closeAt,roundCount);
   return {
     roundRobinAt:["2026-11-08T04:00:00.000Z","2026-11-08T05:00:00.000Z","2026-11-08T06:00:00.000Z"],
