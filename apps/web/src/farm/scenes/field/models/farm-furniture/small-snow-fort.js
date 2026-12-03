@@ -100,6 +100,7 @@ export function createSmallSnowFort() {
   interior.name = 'small-interior-light'; interior.position.set(0, .48, .18);
   interior.visible = false; interior.castShadow = true;
   interior.shadow.mapSize.set(512, 512);
+  interior.shadow.autoUpdate = false;
   interior.shadow.camera.near = .025; interior.shadow.camera.far = 1.7;
   interior.shadow.bias = -.00015; interior.shadow.normalBias = .002; interior.shadow.radius = 3;
   interior.userData.decorationGlow = true; interior.userData.nightIntensity = .8;

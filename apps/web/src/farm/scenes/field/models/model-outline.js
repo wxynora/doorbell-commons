@@ -26,7 +26,7 @@ export function createModelOutline(renderer,world){
     cache.set(source,geometry);return geometry;
   }
   function refresh(){
-    world.root.traverse(mesh=>{if(mesh.isMesh){if(!originals.has(mesh))originals.set(mesh,mesh.geometry);mesh.geometry=geometryFor(mesh);}});
+    world.root.traverse(mesh=>{if(mesh.isMesh&&!mesh.userData.groundGlow){if(!originals.has(mesh))originals.set(mesh,mesh.geometry);mesh.geometry=geometryFor(mesh);}});
     maskScene.clear();entries=[];
     const trees=world.root.children.filter(child=>{
       let tree=false;child.traverse(object=>{if(object.userData.seasonRole==="tree")tree=true;});return tree;
@@ -34,7 +34,7 @@ export function createModelOutline(renderer,world){
     const furniture=(world.decorations??[]).filter(object=>!object.userData.groundCover&&!object.userData.decorationId?.startsWith("flowerbed"));
     const selected=new Set();
     for(const root of new Set([world.house,...trees,...furniture]))root.traverse(source=>{
-      if(!source.isMesh||selected.has(source))return;selected.add(source);
+      if(!source.isMesh||source.userData.groundGlow||selected.has(source))return;selected.add(source);
       const mask=source.isInstancedMesh?new T.InstancedMesh(source.geometry,white,source.count):new T.Mesh(source.geometry,white);
       if(source.isInstancedMesh)mask.instanceMatrix=source.instanceMatrix;
       mask.matrixAutoUpdate=false;mask.frustumCulled=false;maskScene.add(mask);entries.push({source,mask});

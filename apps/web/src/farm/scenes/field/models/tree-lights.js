@@ -1,10 +1,17 @@
 import * as T from "three";
 import { mesh, Instances } from "./primitives.js";
+import { addGroundGlow, createLampTint } from "./ground-glow.js";
 
 export function addTreeLights(parent, { height = 3.1, radius = 1.18 } = {}) {
   const root = new T.Group();
   root.name = "tree-fairy-lights";
   parent.add(root);
+  parent.traverse((node) => {
+    if (node.userData.seasonRole === "tree") {
+      node.material = createLampTint(node.material, "#ffdfaa", .10);
+    }
+  });
+  addGroundGlow(parent, { radius: radius * 1.28, color: "#ffcd86", strength: .16 });
   const bulbMaterial = new T.MeshBasicMaterial({ color: "#ffffff", toneMapped: false });
   bulbMaterial.userData.treeLight = true;
   const haloMaterial = new T.MeshBasicMaterial({
@@ -19,11 +26,6 @@ export function addTreeLights(parent, { height = 3.1, radius = 1.18 } = {}) {
   const halos = new Instances(root, new T.SphereGeometry(0.1, 7, 5), haloMaterial);
   const colors = ["#f2c277", "#eaa1b9", "#a2dac4", "#a8c7ed", "#d6b1ec"];
   for (let loop = 0; loop < 2; loop++) {
-    const light = new T.PointLight(loop ? "#b8dfd1" : "#ffd0bd", 0, radius * 2.8, 2);
-    light.name = "tree-glow";
-    light.userData.treeGlow = true;
-    light.position.set((loop ? -1 : 1) * radius * 0.45, height + loop * 0.65 + 0.15, radius * 0.45);
-    root.add(light);
     const points = [];
     function point(a) {
       const r = radius * (1 - loop * 0.16);

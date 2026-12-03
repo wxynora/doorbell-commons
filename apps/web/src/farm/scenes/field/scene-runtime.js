@@ -17,7 +17,7 @@ import { createHouseStudy } from "./models/local-house-upgrades.js";
 import { palette } from "./models/primitives.js";
 import { createFairytaleHouse } from "./models/fairytale-house.mjs";
 import { setStudyCanopy as setClassicCanopy } from "./models/local-house-upgrades.js";
-import { createDecoration, disposeDecoration, updateDecorationLights, updateDecorationMotion, updateDecorationSeason } from "./models/decorations.js";
+import { createDecoration, disposeDecoration, invalidateDecorationShadows, updateDecorationLights, updateDecorationMotion, updateDecorationSeason } from "./models/decorations.js";
 import { createNatureEffects } from "./models/nature-effects.js";
 import { createWinterSnowman, SNOWMAN_MESSAGE } from "./models/winter-snowman.js";
 import { NATIVE_TREE_POSITIONS } from "./models/native-trees.js";
@@ -45,6 +45,9 @@ export function createFieldRuntime(host, options) {
   sun.position.set(-7,14,7);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048,2048);
+  // Cache the sun independently of local light shadows.
+  sun.shadow.autoUpdate = false;
+  sun.shadow.needsUpdate = true;
   Object.assign(sun.shadow.camera,{left:-11,right:11,top:11,bottom:-11});
   sun.shadow.normalBias=.035;
   sun.shadow.bias=-.00015;
@@ -57,8 +60,14 @@ export function createFieldRuntime(host, options) {
   function setModelOutline(enabled){
     if(enabled&&!modelOutline)modelOutline=createModelOutline(renderer,world);
     else if(!enabled&&modelOutline){modelOutline.dispose();modelOutline=null;}
+    else return;
+    invalidateFarmShadows();
   }
   world.decorations=[];
+  function invalidateFarmShadows() {
+    sun.shadow.needsUpdate = true;
+    invalidateDecorationShadows(world.decorations);
+  }
   const winterSnowman=createWinterSnowman(world,options.houseLevel??1);
   let natureEffects=createNatureEffects(world.root,definitions,groundPoint);
   scene.add(world.root);
@@ -77,6 +86,7 @@ export function createFieldRuntime(host, options) {
   controls.update(); controls.saveState();
   const listeners=[];
   const listen=(name,fn)=>{canvas.addEventListener(name,fn);listeners.push([name,fn]);};
+  listen("webglcontextrestored",invalidateFarmShadows);
   const resize=()=>{const {width,height}=host.getBoundingClientRect();if(width&&height){resizeFarmCamera(camera,width,height);limitFarmView(camera,controls);controls.update();renderer.setSize(width,height);}};
   const observer=new ResizeObserver(resize);observer.observe(host);resize();
   const ray=new T.Raycaster(),pointer=new T.Vector2(),plane=new T.Plane(new T.Vector3(0,1,0),-.25);
@@ -91,6 +101,9 @@ export function createFieldRuntime(host, options) {
     return world.decorations.filter(o=>o.userData.itemId===id).length<owned.owned_quantity;
   }
   function emit(message="") {
+    const snowman=winterSnowman.object;
+    // Edit previews update their geometry before reporting their state here.
+    if(editing || (snowman && !snowman.visible))invalidateFarmShadows();
     winterSnowman.setVisible(!editing);
     const current=currentPlacement(),object=current?.object,id=object?.userData.itemId;
     const group=fieldPlacement?.groups[fieldPlacement.selected],columns=group?.columns??fieldLayout?.columns??6;
@@ -103,7 +116,10 @@ export function createFieldRuntime(host, options) {
     modelOutline?.refresh();
   }
   function refreshSnowman(){
-    if(winterSnowman.sync(data?season:null,data?capture():null,data?.catalog))environment.refreshRainSurfaces();
+    if(winterSnowman.sync(data?season:null,data?capture():null,data?.catalog)){
+      environment.refreshRainSurfaces();
+      invalidateFarmShadows();
+    }
   }
   function setFieldLayout(value){
     const next=value?normalizeFieldLayout(value,definitions):null;
@@ -111,22 +127,28 @@ export function createFieldRuntime(host, options) {
     fieldLayout=next;world.fieldLayout=next??undefined;
     const positions=fieldPlots(definitions,fieldLayout??undefined);
     definitions.splice(0,definitions.length,...positions);world.setPlots(definitions);
+    invalidateFarmShadows();
     refreshNatureEffects();
     if(!editing)selectPlot(selectedPlotId);
   }
   function applyLayout(layout) {
+    // Cancelling a live placement restores geometry before comparing the committed poses.
+    if(currentPlacement()?.active)invalidateFarmShadows();
     fieldPlacement?.cancel();fieldPlacement?.dispose();fieldPlacement=null;
     housePlacement?.cancel();housePlacement?.dispose();housePlacement=null;
     placement?.cancel();
     const existing=new Map(world.decorations.map(object=>[object.userData.instanceId,object]));
     const next=[];
     const stall=world.root.getObjectByName("market-stall");
-    stall.visible=layout.stall_hidden!==true;
+    const stallVisible=layout.stall_hidden!==true;
+    if(stall.visible!==stallVisible)invalidateFarmShadows();
+    stall.visible=stallVisible;
     const canBefore=captureWateringCan(world.wateringCan);
     applyWateringCanLayout(world.wateringCan,layout.watering_can);
     const housePosition=layout.house??DEFAULT_HOUSE_POSITION;
     const style=housePosition.style??'classic';
     if((world.house.position.style??'classic')!==style){
+      invalidateFarmShadows();
       const previous=world.house;
       world.house=style==='classic'?createHouseStudy(world.root,palette(),data.house?.classic_level??Math.min(data.house?.level??1,3)):createFairytaleHouse(world.root,style);
       world.house.position.set(previous.position.x,previous.position.y,previous.position.z);world.house.position.style=style;
@@ -145,7 +167,11 @@ export function createFieldRuntime(host, options) {
     const nextCanopy=layout.canopy??"plain";
     if(canopy!==nextCanopy){canopy=nextCanopy;setStudyCanopy(world.house,canopy==="floral");surfacesChanged=true;}
     const nextBoundary=layout.boundary_item_id??null;
-    if(boundaryItemId!==nextBoundary){boundaryItemId=nextBoundary;world.setBoundaryStyle(boundaryItemId?.slice("farm_decor:".length)??null);}
+    if(boundaryItemId!==nextBoundary){
+      boundaryItemId=nextBoundary;
+      world.setBoundaryStyle(boundaryItemId?.slice("farm_decor:".length)??null);
+      invalidateFarmShadows();
+    }
     for(const item of layout.decorations) {
       const def=definition(item.item_id);
       if(!def)throw new Error("装饰目录尚未包含已保存的物品，请重新读取");
@@ -171,7 +197,10 @@ export function createFieldRuntime(host, options) {
       placement=data.grid ? createPlacement(world,data.grid) : null;
       placementKey=nextPlacementKey;
     }
-    if(surfacesChanged)environment.refreshRainSurfaces();
+    if(surfacesChanged){
+      environment.refreshRainSurfaces();
+      invalidateFarmShadows();
+    }
     refreshSnowman();
     modelOutline?.refresh();
   }
@@ -186,7 +215,10 @@ export function createFieldRuntime(host, options) {
     const nextSeason=pendingSeason;pendingSeason=null;if(nextSeason)season=nextSeason;
     emit();options.onFinishEditing();
     if(pendingData){const next=pendingData;pendingData=null;setDecorations(next);}
-    if(nextSeason)updateDecorationSeason(world.decorations,season);
+    if(nextSeason){
+      updateDecorationSeason(world.decorations,season);
+      invalidateFarmShadows();
+    }
     refreshSnowman();
     modelOutline?.refresh();
   }
@@ -372,8 +404,13 @@ export function createFieldRuntime(host, options) {
   function setPlots(value){
     const next=definePlots(value);
     const occupancyChanged=next.some((plot,i)=>(plot.state==="empty")!==(definitions[i].state==="empty"));
+    const geometryChanged=next.some((plot,i)=>{
+      const previous=definitions[i];
+      return plot.state!==previous.state||plot.seed_type!==previous.seed_type||plot.x!==previous.x||plot.z!==previous.z;
+    });
     definitions.splice(0,definitions.length,...next);
     world.setPlots(next);
+    if(geometryChanged)invalidateFarmShadows();
     if(occupancyChanged){
       // Pest nodes depend on planted/empty plots; keep the rest of the farm alive.
       refreshNatureEffects();
@@ -381,7 +418,9 @@ export function createFieldRuntime(host, options) {
     modelOutline?.refresh();
   }
   function setEnvironment(value){
-    nature=value;const nextSeason=value.season??"summer";setSeason(nextSeason);setHouseSeason(nextSeason);
+    const nextSeason=value.season??"summer";
+    if(nextSeason!==(nature.season??"summer"))invalidateFarmShadows();
+    nature=value;setSeason(nextSeason);setHouseSeason(nextSeason);
     if(nextSeason!==season){if(editing)pendingSeason=nextSeason;else{season=nextSeason;updateDecorationSeason(world.decorations,season);}}
     natureEffects.setEvent(value.disaster,value.flood);
     environment.setWeather(["light_snow","blizzard"].includes(value.weather)?"snow":["light_rain","heavy_rain","thunderstorm","freezing_rain"].includes(value.weather)?"rain":"clear");
@@ -413,7 +452,7 @@ export function createFieldRuntime(host, options) {
     data=withoutExpiredLeaseData(data);
     if(committed)committed={...committed,decorations:committed.decorations.filter(item=>!expired.has(item.item_id))};
     if(pendingData)pendingData=withoutExpiredLeaseData(pendingData);
-    for(const object of [...world.decorations])if(expired.has(object.userData.itemId)){object.removeFromParent();world.decorations.splice(world.decorations.indexOf(object),1);disposeDecoration(object);}
+    for(const object of [...world.decorations])if(expired.has(object.userData.itemId)){object.removeFromParent();world.decorations.splice(world.decorations.indexOf(object),1);disposeDecoration(object);invalidateFarmShadows();}
     modelOutline?.refresh();environment.refreshRainSurfaces();emit();
   }
   function animate(now){
@@ -425,7 +464,11 @@ export function createFieldRuntime(host, options) {
     const overcast=["cloudy","fog","heavy_rain","thunderstorm","blizzard","freezing_rain"].includes(nature.weather);
     sun.color.set(nature.weather==="hot"?"#ffedc0":"#fff0cc").lerp(nightSun,light);
     sun.intensity=T.MathUtils.lerp(1.85,.12,light)*(nature.weather==="light_rain"?.78:overcast?.62:1);
-    sun.position.set(-7-light*7,14-light*8,7);
+    const sunX=-7-light*7,sunY=14-light*8;
+    if(sun.position.x!==sunX||sun.position.y!==sunY){
+      sun.position.set(sunX,sunY,7);
+      sun.shadow.needsUpdate = true;
+    }
     hemi.color.set("#eef5ff").lerp(nightSky,light);
     hemi.groundColor.set("#b7af9c").lerp(nightGround,light);hemi.intensity=T.MathUtils.lerp(.94,.32,light);
     renderer.toneMappingExposure=T.MathUtils.lerp(.99,.93,light);

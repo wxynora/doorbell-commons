@@ -1,14 +1,16 @@
 import * as T from "three";
 import { box, beam, mesh } from "./primitives.js";
 import { addSnowCover } from "./seasonal-cover.js";
+import { addGroundGlow, createLampTint } from "./ground-glow.js";
 
 export function createStall(parent, mat) {
   const stall = new T.Group();
   stall.name = "market-stall";
   stall.position.set(-3.76, 0.25, 2.32);
   parent.add(stall);
-  const wood = mat("#b99461"),
-    trim = mat("#d5b783");
+  addGroundGlow(stall, { radius: 1.48, depth: 1.24, z: .48, color: "#ffbf6b", strength: .24 });
+  const wood = createLampTint(mat("#b99461"), "#ffd18b", .19),
+    trim = createLampTint(mat("#d5b783"), "#ffd18b", .16);
   // The stall shares the house's ground axes and faces the front path.
   for (const x of [-0.72, 0.72])
     for (const z of [-0.46, 0.46]) {
@@ -133,10 +135,6 @@ export function createStall(parent, mat) {
       const star = mesh(lights, starGeometry, starMaterial, [p.x, p.y - drop - 0.055, p.z]);
       star.rotation.y = edge % 2 ? Math.PI / 2 : 0;
     }
-    const glow = new T.PointLight("#ffd48b", 0, 2.8, 2);
-    glow.name = "star-glow";
-    glow.position.copy(a.clone().lerp(b, 0.5));
-    lights.add(glow);
   }
   stall.traverse((object) => {
     if (object.isMesh) object.userData.stall = true;

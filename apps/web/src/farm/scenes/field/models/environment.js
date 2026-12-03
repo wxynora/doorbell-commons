@@ -32,18 +32,18 @@ export function createNightLighting(world) {
   let interior = world.house.getObjectByName("interior-lamp");
   const stars = new Set(),
     windows = new Set(),
-    lights = [],
     treeBulbs = new Set(),
     treeHalos = new Set(),
-    treeIllumination = [];
+    groundGlows = [],
+    lampTints = new Set();
   world.root.traverse((o) => {
-    if (o.isPointLight && o.userData.treeGlow) treeIllumination.push(o);
+    if (o.userData.groundGlow) groundGlows.push(o);
+    if (o.material?.userData?.lampTint) lampTints.add(o.material);
     if (o.material?.userData?.treeLight) treeBulbs.add(o.material);
     if (o.material?.userData?.treeHalo) treeHalos.add(o.material);
   });
   world.root.getObjectByName("stall-star-lights").traverse((o) => {
     if (o.isMesh && o.material.emissive) stars.add(o.material);
-    if (o.isPointLight) lights.push(o);
   });
   world.house.traverse((o) => {
     if (o.material?.userData.windowGlow) windows.add(o.material);
@@ -58,12 +58,17 @@ export function createNightLighting(world) {
     else if(world.house.userData.houseKind)setHouseNight(world.house,amount>0);
     stars.forEach((m) => (m.emissiveIntensity = amount * 3.5));
     windows.forEach((m) => (m.emissiveIntensity = amount * 1.2));
-    lights.forEach((l) => setLight(l, amount * 0.5));
     setLight(world.glow, amount * 2);
     setLight(interior, amount * 1.8);
     treeBulbs.forEach((m) => m.color.setScalar(0.15 + amount * 0.85));
     treeHalos.forEach((m) => (m.opacity = amount * 0.12));
-    treeIllumination.forEach((l) => setLight(l, amount * 1.8));
+    for (const material of lampTints) {
+      material.emissiveIntensity = amount * material.userData.lampTint;
+    }
+    for (const glow of groundGlows) {
+      glow.visible = amount > 0;
+      glow.material.opacity = amount;
+    }
   };
 }
 

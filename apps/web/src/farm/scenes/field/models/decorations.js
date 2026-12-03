@@ -366,9 +366,19 @@ export function updateDecorationLights(objects, night) {
     nodes.night = night;
     for (const light of nodes.lights) {
       light.intensity = night * (light.userData.nightIntensity ?? 0.8);
-      light.visible = light.intensity !== 0;
+      const visible = light.intensity !== 0;
+      if (visible && !light.visible && !light.shadow.autoUpdate) light.shadow.needsUpdate = true;
+      light.visible = visible;
     }
     for (const material of nodes.materials) material.emissiveIntensity = night * (material.userData.nightIntensity ?? 2.3);
+  }
+}
+
+export function invalidateDecorationShadows(objects) {
+  for (const object of objects) {
+    for (const light of animationNodes.get(object)?.lights ?? []) {
+      if (light.castShadow && !light.shadow.autoUpdate) light.shadow.needsUpdate = true;
+    }
   }
 }
 
