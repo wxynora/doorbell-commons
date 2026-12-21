@@ -2,6 +2,8 @@
 export function installChristmas(db) {
   const owner = 'farm TEXT NOT NULL REFERENCES farm_states(farm_id) ON DELETE CASCADE';
   db.exec(`
+    CREATE TABLE IF NOT EXISTS christmas_moment(
+      event INTEGER PRIMARY KEY, started INTEGER NOT NULL);
     CREATE TABLE IF NOT EXISTS christmas_coins(
       ${owner}, amount INTEGER NOT NULL CHECK(amount>=0), PRIMARY KEY(farm));
     CREATE TABLE IF NOT EXISTS christmas_stall(

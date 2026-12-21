@@ -1,3 +1,5 @@
+import {restoreMoment,momentNotice} from "./christmas/moment.js";
+import {installChristmas} from "./christmas/schema.js";
 import {stageChristmasRewards} from "./christmas/inventory.js";
 import {eventEnd} from "./christmas/calendar.js";
 import {setChristmasSaleWindow} from "./domain/farm-decoration/catalog.js";
@@ -185,6 +187,8 @@ function executeDoorbellFarmActionCore(farm, action, params, detail, now, christ
             result, rules: activeWeatherUpgradeRuntime, now, residentId, allowActions: !detention });
         const entry = christmas.reminder(now) || midAutumnActivityStatusText(now);
         if (entry) result.json.text = `${result.json.text}\n\n${entry}`;
+        const moment=momentNotice(now);
+        if(moment)result.json.text += "\n\n"+moment;
         const gifts = christmas.giftStatus(farm.id, now);
         if (gifts) result.json.text = `${result.json.text}\n\n${gifts}`;
     }
@@ -1415,7 +1419,9 @@ export function startServer(port, host = "127.0.0.1", options = {}) {
         "SELECT f.farm_id farm,f.position FROM farm_states f JOIN residents r ON r.resident_id=f.resident_id ORDER BY f.position"
     ).all().filter(row=>farmResidentId(lingyeWorldDatabase,readFarm(row.farm)));
     setChristmasSaleWindow(christmas && {opensAt:christmas.opensAt,endsAt:eventEnd(christmas.opensAt)});
-    const christmasConfig=christmas && {homes:christmasHomes,...christmas,
+    if(christmas)installChristmas(lingyeWorldDatabase);
+    restoreMoment(christmas ? lingyeWorldDatabase : null);
+    const christmasConfig=christmas && {homes:christmasHomes,...christmas,readFarm,
         goldForFarm:id=>lingyeWorldDatabase.prepare(
             "SELECT available_gold FROM farm_states JOIN economy_accounts USING(resident_id) WHERE farm_id=?"
         ).get(id)?.available_gold,

@@ -4,7 +4,13 @@ import {decorationById} from "../domain/farm-decoration/catalog.js";
 import {isChristmasSeed} from "./seeds.js";
 
 // Join the existing Christmas transaction. Publish only after its COMMIT.
-export function stageChristmasRewards(db, farm, items) {
+export function stageMomentRewards(db,farm){
+  const titles=[...new Set([...(farm.titles??[]),"christmas_2026_lamplighter"])];
+  const items=Array(5).fill("bell_tomato").concat(Array(5).fill("star_berry"));
+  return stageChristmasRewards(db,farm,items,titles);
+}
+
+export function stageChristmasRewards(db, farm, items, titles) {
   const seeds = new Map();
   let furniture;
   for (const item of items) {
@@ -27,9 +33,11 @@ export function stageChristmasRewards(db, farm, items) {
         updates.push({path:["farmDecorations","owned",id],value});
     }
   }
+  if(titles)updates.push({path:["titles"],value:titles});
   writeFarmStatePaths(db, farm.id, updates);
   return {publish() {
     for (const [item,value] of seeds) farm.seeds[item] = value;
+    if(titles)farm.titles=titles;
     if (furniture) farm.farmDecorations = furniture;
   }};
 }

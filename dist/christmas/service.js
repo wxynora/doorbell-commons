@@ -1,3 +1,5 @@
+import {stageMoment} from "./moment.js";
+import {stageMomentRewards} from "./inventory.js";
 import { eventEnd, eventDay } from "./calendar.js";
 import {overview,sell} from "./stall.js";
 import {balance,buy,earn,gift,openGift} from "./store.js";
@@ -36,7 +38,7 @@ function wallet(db,farm) {
     result[row.material]=row.amount;
   return result;
 }
-export function createChristmasService(db,{opensAt,needs,eligible=()=>false,ledger,stageRewards,goldForFarm}) {
+export function createChristmasService(db,{opensAt,needs,eligible=()=>false,ledger,stageRewards,goldForFarm,homes,readFarm}) {
   check(Number.isSafeInteger(opensAt) && (needs===undefined || projects.every(p=>materials.every(m=>
     Number.isSafeInteger(needs?.[p]?.[m]) && needs[p][m]>=0))),"invalid_event_config",503);
   const endsAt=eventEnd(opensAt);
@@ -71,7 +73,7 @@ export function createChristmasService(db,{opensAt,needs,eligible=()=>false,ledg
       const day=eventDay(opensAt,now);
       const game=side==="human"&&["view","open","make","retry","claim"].includes(op)?counter(ctx):null;
       const grants=[];
-      let result;
+      let result,publishMoment;
       if(together && op==="catalog") {
         result={eventGold:balance(db,farm)};
       } else if(together && op==="view") {
@@ -114,6 +116,8 @@ export function createChristmasService(db,{opensAt,needs,eligible=()=>false,ledg
         db.prepare("UPDATE christmas_wallet SET amount=amount-? WHERE farm=? AND material=?").run(accepted,farm,material);
         db.prepare(`INSERT INTO christmas_progress VALUES('district',?,?)
           ON CONFLICT(project,material) DO UPDATE SET amount=amount+excluded.amount`).run(material,accepted);
+        if(progress===goalTotal && accepted===remaining)
+          publishMoment=stageMoment(db,now,homes,readFarm,stageMomentRewards);
         result={accepted};
       } else {
         check(game && Object.hasOwn(game,op)&&op!=="state","invalid_action");
@@ -128,6 +132,7 @@ export function createChristmasService(db,{opensAt,needs,eligible=()=>false,ledg
       const staged=grants.length ? stageRewards?.(farm,grants) : null;
       if(keyed)save.run(farm,side,requestId,op,JSON.stringify(args),JSON.stringify(result));
       db.exec("COMMIT");
+      publishMoment?.();
       staged?.publish();
       return result;
     } catch(error) {

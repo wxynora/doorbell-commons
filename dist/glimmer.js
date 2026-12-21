@@ -1,3 +1,4 @@
+import {momentMultiplier} from "./christmas/moment.js";
 import { stageGlimmerFeeding } from "./reporter-materials/observations.js";
 import { selectOutcome } from "./domain/glimmer/random-outcome.js";
 import { settleEncounterCost } from "./domain/glimmer/encounter-cost.js";
@@ -143,7 +144,7 @@ export function glimmerBuffActive(now = Date.now()) {
 }
 
 export function glimmerBuffMultiplier(kind, now = Date.now()) {
-    return glimmerBuffActive(now) ? Number(glimmer.buffs[kind] ?? 1) : 1;
+    return (glimmerBuffActive(now) ? Number(glimmer.buffs[kind] ?? 1) : 1) * momentMultiplier(kind,now);
 }
 
 function fmtCooldown(ms) {
