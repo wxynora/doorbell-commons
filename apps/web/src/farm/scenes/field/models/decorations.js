@@ -1,3 +1,4 @@
+import { christmasItems } from "./christmas.mjs";
 import { batchStaticMeshes } from "./batch-static-meshes.js";
 import {createSnowKing,updateSnowKing} from "./farm-furniture/champion-snow-king.js";
 import * as T from "three";
@@ -10,6 +11,7 @@ import { FARM_FURNITURE_IDS, SEASONAL_FURNITURE_IDS, createFarmFurniture } from 
 
 // First six IDs match ranch-items; new furniture IDs are local design candidates only.
 export const DECORATIONS = {
+  ...christmasItems,
   snow_fort: { name: "团团雪堡", cells: [3, 2] },
   snow_king: { name: "雪王", cells: [4, 3] },
   small_snow_fort: { name: "团团小雪堡", cells: [1, 1] },
@@ -80,6 +82,7 @@ export function createDecoration(id, season = "summer") {
   root.userData.season = season;
   if (definition.groundCover) root.userData.groundCover = true;
   root.position.y = 0.25;
+  if(Object.hasOwn(christmasItems,id))return root;
   const wood = mat("#bc9369"),
     edge = mat("#87664b"),
     cream = mat("#efe2bf");
@@ -394,6 +397,10 @@ export function updateDecorationMotion(objects, time) {
 }
 
 export function disposeDecoration(object) {
+  // Christmas meshes are shared and released by the scene after the last placement.
+  if(object.userData.houseKind==="frosting" || Object.hasOwn(christmasItems,object.userData.decorationId)){
+    object.removeFromParent();return;
+  }
   const geometries = new Set(),
     materials = new Set(),
     textures = new Set();

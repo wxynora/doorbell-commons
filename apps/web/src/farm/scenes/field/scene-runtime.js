@@ -1,3 +1,4 @@
+import {christmasScene} from "./models/christmas.mjs";
 import { canMirrorDecoration, applyDecorationMirror, decorationMirrorPose } from "./models/decoration-mirror.js";
 import {expiredDecorationIds,withoutExpiredLeaseData} from "./decoration-leases.js";
 import { planSharedLayout } from "./layout-sharing-plan.js";
@@ -72,6 +73,10 @@ export function createFieldRuntime(host, options) {
   let natureEffects=createNatureEffects(world.root,definitions,groundPoint);
   scene.add(world.root);
   const environment=createEnvironment(world.root), setNightLighting=createNightLighting(world);
+  const christmas=christmasScene(()=>{
+    environment.refreshRainSurfaces();
+    modelOutline?.refresh();
+  });
   const setSeason=createSeasonController(world.root);
   let setHouseSeason=()=>{};
   let nature=options.environment, data=null, placement=null, committed=null, pendingData=null;
@@ -197,6 +202,7 @@ export function createFieldRuntime(host, options) {
       placement=data.grid ? createPlacement(world,data.grid) : null;
       placementKey=nextPlacementKey;
     }
+    christmas.sync(world,nature);
     if(surfacesChanged){
       environment.refreshRainSurfaces();
       invalidateFarmShadows();
@@ -285,7 +291,7 @@ export function createFieldRuntime(host, options) {
     if(!free){disposeDecoration(object);emit("没有合适的空位，请先调整或收起其他装饰");return;}
     object.userData.instanceId=crypto.randomUUID();object.userData.itemId=id;
     object.position.set(free.x,.25,free.z);
-    world.root.add(object);world.decorations.push(object);begin(object,true);
+    world.root.add(object);world.decorations.push(object);christmas.sync(world,nature);begin(object,true);
   }
   function previewLayout(source) {
     if(!data||!placement||editing||saving)throw new Error("请先结束当前布置，再导入布局。");
@@ -307,6 +313,7 @@ export function createFieldRuntime(host, options) {
       roof=result.layout.roof;setRoofColor(world.house,roof);
       canopy=result.layout.canopy;setStudyCanopy(world.house,canopy==="floral");
       environment.refreshRainSurfaces();
+      christmas.sync(world,nature);
       importing=true;editing=true;world.selector.visible=false;emit();
       return result.skipped;
     } catch(error) {applyLayout(committed);throw error;}
@@ -358,7 +365,7 @@ export function createFieldRuntime(host, options) {
   function remove(){
     if(saving||fieldPlacement||housePlacement)return;
     if(placement?.active&&(placement.object.userData.nativeTree!==undefined||placement.object===placement.stall)){const object=placement.object;placement.cancel();object.visible=false;fixtureEditing=true;emit("已收起，点击保存完成布置");return;}
-    if(placement?.remove())emit("已收起，点击保存完成布置");
+    if(placement?.remove()){christmas.sync(world,nature);emit("已收起，点击保存完成布置");}
   }
   function pointerRay(e){const rect=canvas.getBoundingClientRect();pointer.set((e.clientX-rect.left)/rect.width*2-1,-(e.clientY-rect.top)/rect.height*2+1);ray.setFromCamera(pointer,camera);}
   function move(e){pointerRay(e);const p=ray.ray.intersectPlane(plane,new T.Vector3());if(p){currentPlacement().move(p.x-(houseDrag?.x??0),p.z-(houseDrag?.z??0));emit();}}
@@ -420,7 +427,7 @@ export function createFieldRuntime(host, options) {
   function setEnvironment(value){
     const nextSeason=value.season??"summer";
     if(nextSeason!==(nature.season??"summer"))invalidateFarmShadows();
-    nature=value;setSeason(nextSeason);setHouseSeason(nextSeason);
+    nature=value;christmas.sync(world,nature);setSeason(nextSeason);setHouseSeason(nextSeason);
     if(nextSeason!==season){if(editing)pendingSeason=nextSeason;else{season=nextSeason;updateDecorationSeason(world.decorations,season);}}
     natureEffects.setEvent(value.disaster,value.flood);
     environment.setWeather(["light_snow","blizzard"].includes(value.weather)?"snow":["light_rain","heavy_rain","thunderstorm","freezing_rain"].includes(value.weather)?"rain":"clear");
@@ -481,6 +488,6 @@ export function createFieldRuntime(host, options) {
   return {previewLayout,setActive,setModelOutline,setPlots,setEnvironment,setDecorations,selectPlot,startPlacement,startNativeTreeMove,hideNativeTree,startStallMove,hideStall,startHouseMove,changeHouseStyle,startFieldMove,changeFieldColumns,changeFieldRows,selectFieldGroup,splitFieldGroup,mergeFieldGroup,rotate,flip,addOne,remove,cancel,save,changeRoof,changeCanopy,changeBoundary,
     zoom(factor){camera.zoom=T.MathUtils.clamp(camera.zoom*factor,MIN_ZOOM,MAX_ZOOM);camera.updateProjectionMatrix();},
     resetView(){controls.reset();},
-    dispose(){disposed=true;if(frame!==null)cancelAnimationFrame(frame);frame=null;document.removeEventListener("visibilitychange",visibilityChanged);observer.disconnect();for(const [name,fn] of listeners)canvas.removeEventListener(name,fn);controls.dispose();modelOutline?.dispose();winterSnowman.dispose();environment.dispose();world.dispose();renderer.dispose();canvas.remove();}
+    dispose(){disposed=true;if(frame!==null)cancelAnimationFrame(frame);frame=null;document.removeEventListener("visibilitychange",visibilityChanged);observer.disconnect();for(const [name,fn] of listeners)canvas.removeEventListener(name,fn);controls.dispose();modelOutline?.dispose();winterSnowman.dispose();environment.dispose();christmas.dispose();world.dispose();renderer.dispose();canvas.remove();}
   };
 }

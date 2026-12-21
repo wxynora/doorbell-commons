@@ -43,7 +43,7 @@ export function createFieldRuntime(host: HTMLElement, options: {
   readOnly?: boolean;
   plots: readonly Pick<FarmPlot,"plot_id"|"state"|"seed_type">[];
   houseLevel?: 1 | 2 | 3 | 4;
-  houseStyle?: "classic"|"pumpkin"|"stump"|"mushroom"|"rose_cottage"|"witch_pumpkin";
+  houseStyle?: "classic"|"pumpkin"|"stump"|"mushroom"|"rose_cottage"|"witch_pumpkin"|"frosting";
   classicHouseLevel?: 1|2|3;
   onSelectHouse?(): void;
   onRequestEdit?(start: () => void): void;

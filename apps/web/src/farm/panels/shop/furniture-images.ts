@@ -38,6 +38,18 @@ const farmFurnitureImages: Readonly<Record<string, string>> = Object.fromEntries
 
 export const furnitureProductImages: Readonly<Record<string, string>> = {
   ...farmFurnitureImages,
+  "farm_decor:house_frosting": new URL("../../../christmas/limited/house.webp",import.meta.url).href,
+  "farm_decor:christmas_wreath": new URL("../../../christmas/limited/wreath.webp",import.meta.url).href,
+  "farm_decor:christmas_stocking": new URL("../../../christmas/limited/stocking.webp",import.meta.url).href,
+  "farm_decor:christmas_lamp": new URL("../../../christmas/limited/lamp.webp",import.meta.url).href,
+  "farm_decor:christmas_cookie": new URL("../../../christmas/limited/cookie.webp",import.meta.url).href,
+  "farm_decor:christmas_friends": new URL("../../../christmas/limited/friends.webp",import.meta.url).href,
+  "farm_decor:christmas_bench": new URL("../../../christmas/limited/bench.webp",import.meta.url).href,
+  "farm_decor:christmas_tree": new URL("../../../christmas/limited/tree.webp",import.meta.url).href,
+  "farm_decor:christmas_clock": new URL("../../../christmas/limited/clock.webp",import.meta.url).href,
+  "farm_decor:christmas_hearth": new URL("../../../christmas/limited/hearth.webp",import.meta.url).href,
+  "farm_decor:christmas_swing": new URL("../../../christmas/limited/swing.webp",import.meta.url).href,
+  "farm_decor:christmas_train": new URL("../../../christmas/limited/train.webp",import.meta.url).href,
   "farm_decor:house_rose_cottage": "/lounge/assets/farm-furniture/house_rose_cottage-light.webp",
   "farm_decor:house_pumpkin": pumpkinHouseImage,
   "farm_decor:house_stump": stumpHouseImage,

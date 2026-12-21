@@ -21,12 +21,13 @@ export async function downloadPack(onProgress:(percent:number)=>void){
   return unpack(compressed);
 }
 
-export async function assets(data:Blob,id:Piece){
-  const [mesh,colors]=await Promise.all([
-    data.slice(...offsets[id]).arrayBuffer(),
-    data.slice(paletteStart).arrayBuffer(),
-  ]);
-  return {mesh,colors:new Uint8Array(colors),stride:paletteBytes,atlas:data.slice(version.length,atlasEnd,"image/webp")};
+export function pieceBytes(data:Blob,id:Piece){
+  return data.slice(...offsets[id]).arrayBuffer();
+}
+
+export async function sharedAssets(data:Blob){
+  const colors=await data.slice(paletteStart).arrayBuffer();
+  return {colors:new Uint8Array(colors),stride:paletteBytes,atlas:data.slice(version.length,atlasEnd,"image/webp")};
 }
 
 // Only local image bytes. Never interpret paths, scripts or URLs supplied by a file.

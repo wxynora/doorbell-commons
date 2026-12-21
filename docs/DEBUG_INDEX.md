@@ -26,7 +26,7 @@
 
 ### 圣诞雪夜礼物铺
 
-[活动方案](christmas-2026-event-proposal.md) 对应 Web `apps/web/src/christmas/`、Main `apps/server/src/christmas/` 和 Farm `dist/christmas/`。人类通过已绑定门牌访问，小机复用共行。家具包在本机流式解压，校验后一次写入 IndexedDB。自然调度器按活动时间切换小雪并恢复常规日历。定向检查见 Web `limited/catalog.test.mjs`、Main `christmas/routes.test.ts` 和 Farm `tools/christmas*.test.mjs`。
+[活动方案](christmas-2026-event-proposal.md) 对应 Web `apps/web/src/christmas/`、Main `apps/server/src/christmas/` 和 Farm `dist/christmas/`。人类通过已绑定门牌访问，小机复用共行。家具包在本机流式解压，校验后一次写入 IndexedDB。农场场景由 `field/models/christmas.mjs` 按已摆物品取出网格并共用贴图，布局回读与环境映射检查见同目录 `christmas.test.mjs`。自然调度器按活动时间切换小雪并恢复常规日历。定向检查见 Web `limited/catalog.test.mjs`、Main `christmas/routes.test.ts` 和 Farm `tools/christmas*.test.mjs`。
 
 ## 正式农场三维与装饰接线（2026-09-07）
 
