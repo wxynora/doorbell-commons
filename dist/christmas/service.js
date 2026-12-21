@@ -13,9 +13,10 @@ import {counter} from "./counter.js";
 
 function district(db,thresholds) {
   // Include contributions recorded before donations became district-wide.
-  const progress=db.prepare("SELECT coalesce(sum(amount),0) AS n FROM christmas_progress").get().n;
+  const total=db.prepare("SELECT coalesce(sum(amount),0) AS n FROM christmas_progress").get().n;
+  const goalTotal=thresholds.at(-1), progress=Math.min(total,goalTotal);
   const unlocked=projects.filter((_,i)=>progress>=thresholds[i]);
-  return {progress,goalTotal:thresholds.at(-1),unlocked};
+  return {progress,goalTotal,unlocked,moment:{progress:total-progress,goal:270}};
 }
 function districtThresholds(needs,days) {
   // Six households each contribute half of their six daily sales.
@@ -106,8 +107,9 @@ export function createChristmasService(db,{opensAt,needs,eligible=()=>false,ledg
         fields(args,["material","count"]);
         const {material,count}=args;
         check(materials.includes(material)&&Number.isSafeInteger(count)&&count>0);
-        const {progress,goalTotal}=district(db,thresholds);
-        const accepted=Math.min(wallet(db,farm)[material],count,goalTotal-progress);
+        const {progress,goalTotal,moment}=district(db,thresholds);
+        const remaining=progress<goalTotal?goalTotal-progress:moment.goal-moment.progress;
+        const accepted=Math.min(wallet(db,farm)[material],count,remaining);
         check(accepted>0,"nothing_accepted",409);
         db.prepare("UPDATE christmas_wallet SET amount=amount-? WHERE farm=? AND material=?").run(accepted,farm,material);
         db.prepare(`INSERT INTO christmas_progress VALUES('district',?,?)
