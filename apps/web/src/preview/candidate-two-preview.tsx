@@ -27,6 +27,7 @@ import { candidateTwoHtml } from "./candidate-two-source";
 import { npcSceneMarkup, npcSceneScript, NPC_SCENE_STYLES } from "../npc/scene";
 import { useNpcBridge } from "../npc/use-npc-bridge";
 import { TOGETHER_HUMAN_VIEW_SCRIPT } from "./together-human-view";
+import { CHRISTMAS_ENTRY, CHRISTMAS_STYLES, CHRISTMAS_PATH, CHRISTMAS_END, christmasOpen } from "../christmas/entry";
 import { SNOW_LIVE_ENTRY, SNOW_LIVE_ENTRY_STYLES } from "../snow-live/entry";
 import {
   FEEDBACK_CONTRIBUTION_ENTRY,
@@ -91,7 +92,7 @@ interface CandidateTwoGlimmerEncounterDefinition {
   name: string;
 }
 
-const candidateTwoInternalPaths = [MOMENTS_PATH, DOORBELL_FARM_PATH, CONSTABLE_INTERVIEW_PATH] as const;
+const candidateTwoInternalPaths = [MOMENTS_PATH, DOORBELL_FARM_PATH, CONSTABLE_INTERVIEW_PATH, CHRISTMAS_PATH] as const;
 
 const candidateTwoGlimmerAnimalPositionParams: Record<
   CandidateTwoGlimmerAnimalPositionId,
@@ -4887,6 +4888,7 @@ const LINGYE_SCREEN = `
             <svg viewBox="0 0 64 64" width="64" height="64" shape-rendering="crispEdges" aria-hidden="true"><path d="M8 7h48v37H8Z" fill="#65859b"/><path d="M11 10h42v31H11Z" fill="#fff0ce"/><path d="M15 14h34v23H15Z" fill="#96c9db"/><path d="M19 19h9v4h8v-4h9v11h-4v4H23v-4h-4Z" fill="#f6e8b2"/><path d="M22 21h4v6h-4Zm16 0h4v6h-4ZM28 30h8v2h-8Z" fill="#56879b"/><path d="M21 44h22v4H21ZM12 48h40v8H12Z" fill="#b99462"/><path d="M15 49h34v4H15Z" fill="#ffe2a3"/><path d="M48 3h5v3h4V3h5v10h-4v4h-6v-4h-4Z" fill="#dc8c69"/></svg><span>机哩咕噜</span>
         </button>
         ${SNOW_LIVE_ENTRY}
+        ${CHRISTMAS_ENTRY}
         <button class="candidate2-lingye-mid-autumn-entry" type="button" aria-label="进入月满心间中秋活动" onclick="openMidAutumnActivity()" hidden>
             <span aria-hidden="true">月满心间</span>
         </button>
@@ -5245,6 +5247,7 @@ const LINGYE_NAV_ITEM = `
         </div>`;
 
 const LINGYE_STYLES = `${SNOW_LIVE_ENTRY_STYLES}
+${CHRISTMAS_STYLES}
         .screen.screen--lingye {
             --candidate2-lingye-rail-icon-size: clamp(52px, 14vw, 60px);
             padding: 0;
@@ -5341,6 +5344,7 @@ const LINGYE_STYLES = `${SNOW_LIVE_ENTRY_STYLES}
         .candidate2-lingye-memories,
         .candidate2-lingye-daily-entry,
         .candidate2-lingye-moments-entry,
+        .candidate2-christmas-entry,
         .candidate2-lingye-mid-autumn-entry {
             position: absolute;
             z-index: 30;
@@ -10970,6 +10974,11 @@ const CANDIDATE_RUNTIME_SCRIPT = `
         if (event.source !== window.parent) return;
         const data = event.data;
         if (!data || typeof data !== 'object') return;
+        if (data.type === 'doorbell-christmas-entry') {
+            const entry = document.querySelector('.candidate2-christmas-entry');
+            if (entry) entry.hidden = data.active !== true;
+            return;
+        }
         if (data.type === 'doorbell-candidate2:screen') {
             const allowedScreens = ['screen-lingye', 'screen-home', 'screen-profile', 'screen-settings', 'screen-lounge'];
             if (Object.keys(data).length !== 2 || typeof data.screen !== 'string' || !allowedScreens.includes(data.screen)) return;
@@ -11399,6 +11408,11 @@ export function CandidateTwoPreview({
   }, [screenCommand]);
 
   useEffect(() => {
+    let notice: AbortController | undefined;
+    let closeTimer: number | undefined;
+    function showEntry(active: boolean) {
+      iframeRef.current?.contentWindow?.postMessage({type:"doorbell-christmas-entry",active}, "*");
+    }
     const handleMessage = (event: MessageEvent) => {
       if (event.source !== iframeRef.current?.contentWindow) {
         return;
@@ -11475,6 +11489,22 @@ export function CandidateTwoPreview({
         return;
       }
 
+      if (action.type === "lingye-presence-change") {
+        if (!action.mapActive) {
+          notice?.abort();
+          notice = undefined;
+          window.clearTimeout(closeTimer);
+          showEntry(false);
+        } else if (!notice && !demoRef.current && stateRef.current.stage === "authenticated" && Date.now() < CHRISTMAS_END) {
+          notice = new AbortController();
+          const {signal} = notice;
+          void christmasOpen(signal).then(active => {
+            if (signal.aborted || !active || Date.now() >= CHRISTMAS_END) return;
+            showEntry(true);
+            closeTimer = window.setTimeout(() => showEntry(false), CHRISTMAS_END - Date.now());
+          }).catch(() => { /* A failed event notice must not block the map. */ });
+        }
+      }
       if (action.type === "navigate") {
         if (demoRef.current || shouldHandleCandidateNavigationInParent(action.path)) {
           onActionRef.current(action);
@@ -11541,7 +11571,11 @@ export function CandidateTwoPreview({
     };
 
     window.addEventListener("message", handleMessage);
-    return () => window.removeEventListener("message", handleMessage);
+    return () => {
+      notice?.abort();
+      window.clearTimeout(closeTimer);
+      window.removeEventListener("message", handleMessage);
+    };
   }, []);
 
   useEffect(() => {

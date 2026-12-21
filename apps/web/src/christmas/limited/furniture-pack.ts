@@ -8,7 +8,7 @@ export async function downloadPack(onProgress:(percent:number)=>void){
   const response=await fetch(download);
   if(!response.ok || !response.body)throw Error("download");
   let received=0, percent=0;
-  const compressed=response.body.pipeThrough(new TransformStream<Uint8Array,Uint8Array>({
+  const compressed=response.body.pipeThrough(new TransformStream<Uint8Array<ArrayBuffer>,BufferSource>({
     transform(chunk,controller){
       received+=chunk.byteLength;
       if(received>fileSize)throw Error("version");
@@ -31,7 +31,7 @@ export async function sharedAssets(data:Blob){
 }
 
 // Only local image bytes. Never interpret paths, scripts or URLs supplied by a file.
-async function unpack(compressed:ReadableStream<Uint8Array>){
+async function unpack(compressed:ReadableStream<BufferSource>){
   let size=0;
   const stream=compressed.pipeThrough(new DecompressionStream("gzip"))
     .pipeThrough(new TransformStream<Uint8Array,Uint8Array>({

@@ -83,7 +83,7 @@ function BulletinSystemList({ bulletin }: { bulletin?: BoundBulletinRead | null 
     return ()=>controller.abort();
   },[]);
   const alert=<>
-    {christmas && <li><a href="/christmas.html">雪夜礼物铺</a></li>}
+    {christmas && <li><a href="/christmas.html">铃野圣诞集市</a></li>}
     {reminder && <BulletinEmptyRow label="圣诞活动" title="活动即将结束"
     description={reminder} iconKey="panel.tool.dispatch"/>}</>;
   if (!bulletin) {

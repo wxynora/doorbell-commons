@@ -283,7 +283,7 @@ function GiftShop() {
   if (pane !== "shop") return wrap(
     <>
     {deadline!==null && !closed && <span className="district-timer">营业中　{clock}</span>}
-    <NeighborhoodPreview startInStore={pane==="market"} full={isFull} onFullscreen={fullscreen} canvas={canvas} onBuy={item=>void activity({action:"buy",item,id:crypto.randomUUID()})} view={view} resident={preview?resident:undefined} busy={busy} notice={activityNotice}
+    <NeighborhoodPreview startInStore={pane==="market"} full={isFull} onFullscreen={fullscreen} canvas={canvas} onBuy={item=>void activity({action:"buy",item,id:crypto.randomUUID()})} view={view} {...(preview ? {resident} : {})} busy={busy} notice={activityNotice}
       onExit={() => setPane("shop")} onRefresh={() => void activity()} onDonate={donate} /></>
   );
 

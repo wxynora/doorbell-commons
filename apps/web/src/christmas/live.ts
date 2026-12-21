@@ -36,7 +36,7 @@ export async function purchaseLive(view:ActivityView,{item,id}:Purchase):Promise
   }
   const diary=view.diary;
   return {...view,eventGold:view.eventGold-receipt.eventGoldSpent,
-    diary:diary && {...diary,awards:[...diary.awards,item]}};
+    ...(diary ? {diary:{...diary,awards:[...diary.awards,item]}} : {})};
 }
 
 export async function loadLive(command?:Exclude<ActivityCommand,Purchase>) {

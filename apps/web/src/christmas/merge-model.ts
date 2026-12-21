@@ -1,4 +1,4 @@
-import { isRecipe, matches, decorationsFor, nightlyArrivals, type Decoration, type Recipe } from "./workshop.ts";
+import { isRecipe, matches, decorationsFor, nightlyArrivals, type Decoration, type Recipe } from "./workshop";
 export const cardNames = {
   pinecone: "松果香包",
   bell: "蝴蝶结门铃",

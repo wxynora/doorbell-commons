@@ -1,8 +1,8 @@
-import { diaryStore, prices } from "./limited/calendar.ts";
+import { diaryStore, prices } from "./limited/calendar";
 import type { DatabaseSync } from "node:sqlite";
-import { isRecipe } from "./workshop.ts";
-import { applyShopAction, evenings, totals, startShop, type Card, type ShopAction } from "./merge-model.ts";
-import { emptyMaterials, materialNames, districtProgress, residents, type ActivityView, type Material, type Materials, type Resident } from "./activity.ts";
+import { isRecipe } from "./workshop";
+import { applyShopAction, evenings, totals, startShop, type Card, type ShopAction } from "./merge-model";
+import { emptyMaterials, materialNames, districtProgress, residents, type ActivityView, type Material, type Materials, type Resident } from "./activity";
 
 type Payload = Record<string, unknown>;
 const rewardedBySale: Record<Card, Material> = { pinecone: "fir", bell: "lights", ribbon: "ribbon", star: "lights", gift: "ribbon" };
