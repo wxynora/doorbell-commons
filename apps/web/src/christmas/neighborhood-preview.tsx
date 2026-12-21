@@ -97,7 +97,13 @@ export function NeighborhoodPreview({ full,onFullscreen,startInStore, canvas, vi
   const [picked,setPicked]=useState<Material>();
   const [quantity,setQuantity]=useState<number>();
   const current=picked??materialIds.find(id=>(view?.wallet[id]??0)>0)??"fir";
-  const remaining=view?view.goalTotal-view.progress:0;
+  const [watch,setWatch]=useState(false);
+  const moment=view && view.progress>=view.goalTotal ? view.moment : undefined;
+  const progress=moment??view;
+  const goal=moment?.goal??view?.goalTotal??0;
+  const value=progress?.progress??0;
+  const remaining=goal-value;
+  const ready=moment && remaining===0;
   const allowed=Math.max(0,Math.min(remaining,view?.wallet[current]??0));
   const count=Math.min(allowed,quantity??allowed);
   const blocked=busy||!allowed;
@@ -141,14 +147,15 @@ export function NeighborhoodPreview({ full,onFullscreen,startInStore, canvas, vi
             </nav>
             {store ? <Cabinet view={view} busy={busy} onBuy={onBuy}/> : <>
             <section className="district-build" aria-label="全区共建">
-              <h2>全区共建</h2>
+              <h2>{moment?"全区已点亮":"全区共建"}</h2>
               <div className="district-heading">
-                <strong>{next?"下一处 · "+projects[next].title:"全区已点亮"}</strong>
-                <span>{view.progress} / {view.goalTotal}</span>
+                <strong>{moment?"圣诞时刻":next?"下一处 · "+projects[next].title:"全区已点亮"}</strong>
+                <span>{value} / {goal}</span>
               </div>
-              <div role="progressbar" aria-label="全区共同进度" aria-valuenow={view.progress} aria-valuemin={0} aria-valuemax={view.goalTotal}>
-                <i style={{width:Math.min(100,100*view.progress/(view.goalTotal||1))+"%"}}/>
+              <div role="progressbar" aria-label={moment?"圣诞时刻":"全区共同进度"} aria-valuenow={value} aria-valuemin={0} aria-valuemax={goal}>
+                <i style={{width:Math.min(100,100*value/(goal||1))+"%"}}/>
               </div>
+              {ready ? <button type="button" className="moment-play" onClick={()=>setWatch(true)}>▶  观看《铃野点灯夜》</button> : <>
               <div className="district-materials">
                 {materialIds.map(id=><button className="offering" key={id} data-material={id} aria-pressed={current===id}
                   onClick={()=>{setPicked(id);setQuantity(undefined)}}>
@@ -166,11 +173,16 @@ export function NeighborhoodPreview({ full,onFullscreen,startInStore, canvas, vi
                 <button type="button" data-contribute={current} disabled={blocked}
                   onClick={()=>{onDonate(current,count);setPicked(undefined);setQuantity(undefined)}}>提交材料</button>
               </div>
+              </>}
             </section>
           </>}
           </section>
         </div>
       ) : <p className="district-loading">{busy ? "正在取居民区进度…" : "暂时读不到居民区进度。"}</p>}
+      {ready && watch && <div className="moment-screen" role="dialog" aria-label="铃野点灯夜">
+        <video controls autoPlay playsInline src={new URL("./village/lingye-night.mp4",import.meta.url).href}/>
+        <button aria-label="关闭影片" onClick={()=>setWatch(false)}>×</button>
+      </div>}
       <p className="district-notice" data-purchase={store && notice.endsWith(" ×1")} role="status">{notice}</p>
       </div>
     </main>

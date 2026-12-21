@@ -36,7 +36,7 @@ export interface ActivityView {
   wallet: Materials;
   claimed: Materials | null;
   donated: number | null;
-  progress:number; goalTotal:number; unlocked:Project[];
+  progress:number; goalTotal:number; unlocked:Project[]; moment?:{progress:number;goal:number};
 }
 
 export type ActivityCommand =

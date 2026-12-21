@@ -67,7 +67,6 @@ function BulletinEmptyRow({
 }
 
 function BulletinSystemList({ bulletin }: { bulletin?: BoundBulletinRead | null }) {
-  const [christmas,setChristmas]=useState(false);
   const [reminder,setReminder]=useState("");
   useEffect(()=>{
     const controller=new AbortController();
@@ -77,13 +76,11 @@ function BulletinSystemList({ bulletin }: { bulletin?: BoundBulletinRead | null 
     }).then(async response=>{
       if(!response.ok)return;
       const result=await response.json();
-      if(!controller.signal.aborted)setChristmas(result.data?.active===true);
       if(!controller.signal.aborted && typeof result.data?.reminder==="string")setReminder(result.data.reminder);
     }).catch(()=>{ /* The regular bulletin remains available outside the event. */ });
     return ()=>controller.abort();
   },[]);
   const alert=<>
-    {christmas && <li><a href="/christmas.html">铃野圣诞集市</a></li>}
     {reminder && <BulletinEmptyRow label="圣诞活动" title="活动即将结束"
     description={reminder} iconKey="panel.tool.dispatch"/>}</>;
   if (!bulletin) {
@@ -191,7 +188,7 @@ function BulletinSystemList({ bulletin }: { bulletin?: BoundBulletinRead | null 
           title="当前无法读取"
         />
       ) : null}
-      {!christmas && !reminder && !hasEntries && !hasUnavailable ? (
+      {!reminder && !hasEntries && !hasUnavailable ? (
         <BulletinEmptyRow
           description="任务、成熟提醒和最近留言都会按时间出现在这里。"
           iconKey="neighborhood.message-board"

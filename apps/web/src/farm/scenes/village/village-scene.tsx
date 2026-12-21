@@ -24,9 +24,23 @@ function FarmView({data,active,environment}:{data:NeighborhoodLayout;active:bool
  return <><div ref={host} className="village-world"/>{error&&<p role="alert" className="village-status">{error}</p>}</>;
 }
 function Overview({homes,environment,active,onSelect}:{environment:VillageEnvironment;homes:NeighborhoodHome[];active:boolean;onSelect:(home:NeighborhoodHome)=>void}){
+ const [unlocked,setUnlocked]=useState<string[]|null>(null);
+ useEffect(()=>{
+  if(!active)return;
+  const controller=new AbortController();
+  void fetch('/api/lingye/christmas',{method:'POST',headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({op:'district',args:{}}),signal:controller.signal})
+   .then(async response=>response.ok?(await response.json()).data:null)
+   .catch(()=>null).then(data=>{
+    if(controller.signal.aborted)return;
+    const next:string[]=data?.eventPhase==='active'?data.unlocked:[];
+    setUnlocked(current=>current?.join()===next.join()?current:next);
+   });
+  return ()=>controller.abort();
+ },[active]);
  const host=useRef<HTMLDivElement>(null),runtime=useRef<ReturnType<typeof createVillage>|null>(null),select=useRef(onSelect);select.current=onSelect;
  const [error,setError]=useState('');
- useEffect(()=>{if(!host.current)return;try{runtime.current=createVillage(host.current,{residents:homes,environment,onSelect:h=>select.current(h)});runtime.current.setActive(active);}catch(e){setError(e instanceof Error?e.message:'地图未能打开。');}return()=>{runtime.current?.dispose();runtime.current=null;};},[homes]);
+ useEffect(()=>{if(!host.current||!unlocked)return;try{runtime.current=createVillage(host.current,{residents:homes,unlocked,environment,onSelect:h=>select.current(h)});runtime.current.setActive(active);}catch(e){setError(e instanceof Error?e.message:'地图未能打开。');}return()=>{runtime.current?.dispose();runtime.current=null;};},[homes,unlocked]);
  useEffect(()=>runtime.current?.setActive(active),[active]);
  useEffect(()=>runtime.current?.setEnvironment(environment),[environment.season,environment.weather,environment.night]);
  const assigned=new Set(assignVillageLots(homes).map(h=>h.residentId));

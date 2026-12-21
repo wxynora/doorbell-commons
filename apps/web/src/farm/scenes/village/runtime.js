@@ -1,3 +1,4 @@
+import {dressStreet} from './christmas-street.js';
 import * as T from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {createCoarseHouseBuilder} from './coarse-house.js';
@@ -59,7 +60,7 @@ export function planWalkways(lots,height,river){
  return {paths:lanes,widths,missing,maxGrade,safeLine,homeGates};
 }
 
-export function createVillage(host,{residents,onSelect,environment={season:'spring',weather:'sunny',night:0}}){
+export function createVillage(host,{residents,onSelect,unlocked=[],environment={season:'spring',weather:'sunny',night:0}}){
  const scene=new T.Scene();scene.background=new T.Color('#dce8e3');scene.fog=new T.Fog('#dce8e3',210,420);
  const renderer=new T.WebGLRenderer({antialias:true});renderer.setPixelRatio(window.devicePixelRatio);renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.2;renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;
  // Static overview: one baked shadow pass, no per-frame animation or full household models.
@@ -376,6 +377,7 @@ export function createVillage(host,{residents,onSelect,environment={season:'spri
   add(cone,'#6e715b',x,y+5.12,z,.7,.35,.7,Math.PI/4);
  }
  const stones=geometry(new T.BufferGeometry());stones.setAttribute('position',new T.Float32BufferAttribute(stoneVertices,3));stones.setAttribute('color',new T.Float32BufferAttribute(stoneColors,3));stones.computeVertexNormals();const stoneMaterial=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});materials.push(stoneMaterial);const stoneMesh=new T.Mesh(stones,stoneMaterial);stoneMesh.receiveShadow=true;scene.add(stoneMesh);
+ dressStreet(unlocked,{add,box,leaf,cone,gable,lots,ground:distantGround,bridgeHeight,bridgeX,riverSamples});
  for(const b of batches.values()){const mesh=new T.InstancedMesh(b.g,b.m,b.poses.length);const o=new T.Object3D();b.poses.forEach((p,i)=>{o.position.set(p.x,p.y,p.z);o.scale.set(p.sx,p.sy,p.sz);o.rotation.y=p.ry;o.updateMatrix();mesh.setMatrixAt(i,o.matrix);});mesh.computeBoundingSphere();mesh.castShadow=b.g!==disk&&b.g!==patch;mesh.receiveShadow=true;scene.add(mesh);}
 
  // All lamp pools share one mesh; vertex alpha fades into the actual ground without dynamic lights.
