@@ -40,12 +40,13 @@ function receipt(view,day){
     "雪夜礼物铺 · 第"+day+"天",
     "今日营业 "+view.sold+"/6｜活动金币 "+view.eventGold,
     progress(view),guestLine(view.guest),
-    ...(view.guest?["卖给客人 a1+b2+c3，左右侧饰可加 +d1+e2。"]:[]),
-    "坯子 a1 松枝圈 · a2 毛毡星 · a3 木底座",
-    "主件 b1 铜铃 · b2 灯珠 · b3 刺绣贴",
-    "包装 c1 红带 · c2 棉纸 · c3 礼盒",
-    "侧饰（可选）"+decorations.map((name,i)=>"d"+(i+1)+"/e"+(i+1)+" "+name).join(" · "),
-    "自购 "+buyFormat+"｜送礼 圣诞:送礼｜收礼 圣诞:收礼",
+    // The parts menu only matters while a guest is waiting.
+    ...(view.guest?["卖给客人 a1+b2+c3，左右侧饰可加 +d1+e2。",
+      "坯子 a1 松枝圈 · a2 毛毡星 · a3 木底座",
+      "主件 b1 铜铃 · b2 灯珠 · b3 刺绣贴",
+      "包装 c1 红带 · c2 棉纸 · c3 礼盒",
+      "侧饰（可选）"+decorations.map((name,i)=>"d"+(i+1)+"/e"+(i+1)+" "+name).join(" · ")]:[]),
+    "自购 "+buyFormat+"｜送礼 圣诞:送礼",
   ].join("\n");
 }
 const reply=(text,ok=true)=>({status:ok?200:400,json:{ok,text}});
@@ -60,9 +61,18 @@ export function createChristmasTogether(db,config){
       return closing?entry+"\n"+closing:entry;
     },
     entry(now){return active(now)?"圣诞 · 雪夜礼物铺｜圣诞":""},
+    // Pending gifts arrive on a successful farm.status, also after the event ends.
+    giftStatus(farmId,now){
+      if(!config || now<config.opensAt)return "";
+      service??=createChristmasService(db,config);
+      const lines=[];
+      for(let gift;(gift=service.executeTogether({farmId,op:"openGift",args:{}},now));)
+        lines.push("来自"+gift.sender+" · "+products[gift.item]+" · "+gift.wrapping+(gift.card?"\n卡片｜"+gift.card:""));
+      return lines.length?"🎁 收到圣诞礼物，已放进自家：\n"+lines.join("\n"):"";
+    },
     choose(farmId,option,now){
       const ended=config && now>=eventEnd(config.opensAt);
-      if(!active(now) && !(ended && option==="圣诞:收礼")){
+      if(!active(now)){
         if(ended && option.startsWith("圣诞:送"))return reply("圣诞送礼已结束。",false);
         return reply(errors.event_closed,false);
       }
@@ -71,12 +81,6 @@ export function createChristmasTogether(db,config){
         const run=(op,args={})=>service.executeTogether({farmId,op,args},now);
         if(option==="圣诞")return reply(receipt(run("view"),1+eventDay(config.opensAt,now)));
         if(option==="圣诞:送礼")return reply(catalog(run("catalog").eventGold));
-        if(option==="圣诞:收礼"){
-          const gift=run("openGift");
-          if(!gift)return reply("暂无待收礼物。");
-          return reply("来自"+gift.sender+" · "+products[gift.item]+" · "+gift.wrapping+
-            (gift.card?"\n卡片｜"+gift.card:""));
-        }
         if(option.startsWith("圣诞:买")){
           const name=/^圣诞:买:(.+)$/s.exec(option)?.[1];
           if(!productIds.has(name))return reply("请按 "+buyFormat+" 购买。",false);

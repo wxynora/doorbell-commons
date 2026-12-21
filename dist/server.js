@@ -185,6 +185,8 @@ function executeDoorbellFarmActionCore(farm, action, params, detail, now, christ
             result, rules: activeWeatherUpgradeRuntime, now, residentId, allowActions: !detention });
         const entry = christmas.reminder(now) || midAutumnActivityStatusText(now);
         if (entry) result.json.text = `${result.json.text}\n\n${entry}`;
+        const gifts = christmas.giftStatus(farm.id, now);
+        if (gifts) result.json.text = `${result.json.text}\n\n${gifts}`;
     }
     return result;
 }
