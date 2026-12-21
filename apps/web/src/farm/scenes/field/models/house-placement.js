@@ -1,3 +1,4 @@
+import { mountDoor } from "./christmas-door.mjs";
 import * as T from "three";
 import { CELL_SIZE, Z_ORIGIN, rectangle } from "./placement-geometry.js";
 import { LAND, createPlacementTerrain } from "./placement-terrain.js";
@@ -9,7 +10,8 @@ import { captureWateringCan } from "./watering-can.js";
 export function createHousePlacement(world,level){
   const terrain=createPlacementTerrain(world.plots.map(o=>o.userData.plot),null,world.fieldLayout);
   const target=world.house,stall=world.root.getObjectByName("market-stall");
-  const fixtures=[stall,...(captureWateringCan(world.wateringCan)?[world.wateringCan]:[]),...world.decorations].filter(object=>object.visible).map(o=>{
+  const hanging=world.decorations.find(o=>o.userData.door);
+  const fixtures=[stall,...(captureWateringCan(world.wateringCan)?[world.wateringCan]:[]),...world.decorations].filter(object=>object.visible && !object.userData.door).map(o=>{
     const model=o.userData.decorationId??"";
     return {polygon:rectangle({x:o.position.x,z:o.position.z,rotation:o.rotation.y},o.userData.cells||[2,2],model),
       groundFinish:!!o.userData.groundCover||model==="flowerbed"||model.startsWith("flowerbed_")};
@@ -30,6 +32,7 @@ export function createHousePlacement(world,level){
   function move(x,z){
     const p={...snapHousePosition(x,z),style:target.position.style};valid=canPlaceHouse(p,level,terrain,fixtures);
     target.position.set(p.x,saved.y,p.z);
+    if(hanging)mountDoor(target,hanging);
     const rects=[...houseBaseRects(p),...houseExtensionRects(p,level)];
     footprints.forEach((mesh,i)=>{
       const r=rects[i];mesh.position.set((r[0]+r[2])/2,.3,(r[1]+r[3])/2);
@@ -42,7 +45,7 @@ export function createHousePlacement(world,level){
     begin(){saved=target.position.clone();active=true;grid.visible=true;move(saved.x,saved.z);},
     move(x,z){return active&&move(x,z);},
     confirm(){if(!active||!valid)return false;active=false;grid.visible=false;return true;},
-    cancel(){if(active)target.position.copy(saved);active=false;grid.visible=false;},
+    cancel(){if(active){target.position.copy(saved);if(hanging)mountDoor(target,hanging);}active=false;grid.visible=false;},
     dispose(){disposeDecoration(grid);}
   };
 }

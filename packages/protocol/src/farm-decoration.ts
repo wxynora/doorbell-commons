@@ -15,7 +15,7 @@ export const farmDecorationLayoutSchema = z.object({
   canopy: z.enum(["plain", "floral"]),
   stall: z.object(point).strict(),
   boundary_item_id: z.enum(["farm_decor:white_fence", "farm_decor:timber_fence", "farm_decor:stone_wall", "farm_decor:hedge", "farm_decor:ghost_fence"]).nullable().optional(),
-  decorations: z.array(z.object({ instance_id: z.uuid(), item_id: itemId, ...point, mirrored: z.boolean().optional() }).strict().refine(item => item.mirrored === undefined || ["farm_decor:cat_pumpkin", "farm_decor:pumpkin_lamppost"].includes(item.item_id), { message: "mirrored is only supported for pumpkin lamps" })),
+  decorations: z.array(z.object({ instance_id: z.uuid(), item_id: itemId, ...point, door: z.literal(true).optional(), mirrored: z.boolean().optional() }).strict().refine(item => item.mirrored === undefined || ["farm_decor:cat_pumpkin", "farm_decor:pumpkin_lamppost"].includes(item.item_id), { message: "mirrored is only supported for pumpkin lamps" })),
 }).strict();
 export const farmDecorationsDataSchema = z.object({
   saved_layouts: z.array(z.object({slot:layoutSlot,name:z.string().optional(),decoration_count:z.number().int().nonnegative()}).strict()).max(3).refine(slots=>new Set(slots.map(s=>s.slot)).size===slots.length).optional(),

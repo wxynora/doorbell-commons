@@ -1,3 +1,4 @@
+import { mountDoor, unmountDoor, doorPose, doorHit } from "./models/christmas-door.mjs";
 import {christmasScene} from "./models/christmas.mjs";
 import { canMirrorDecoration, applyDecorationMirror, decorationMirrorPose } from "./models/decoration-mirror.js";
 import {expiredDecorationIds,withoutExpiredLeaseData} from "./decoration-leases.js";
@@ -96,7 +97,7 @@ export function createFieldRuntime(host, options) {
   const observer=new ResizeObserver(resize);observer.observe(host);resize();
   const ray=new T.Raycaster(),pointer=new T.Vector2(),plane=new T.Plane(new T.Vector3(0,1,0),-.25);
   const pose=o=>({x:o.position.x,z:o.position.z,rotation:o.rotation.y});
-  const capture=()=>({...committed?.stall_hidden!==undefined||!world.root.getObjectByName("market-stall").visible?{stall_hidden:!world.root.getObjectByName("market-stall").visible}:{},...committed?.hidden_trees||world.nativeTrees.some(o=>!o.visible)?{hidden_trees:world.nativeTrees.map(o=>!o.visible)}:{},...captureWateringCan(world.wateringCan,committed?.watering_can)?{watering_can:pose(world.wateringCan)}:{},...fieldLayout?{field:{...fieldLayout}}:{},...(committed?.trees||world.nativeTrees.some((o,i)=>o.position.x!==NATIVE_TREE_POSITIONS[i].x||o.position.z!==NATIVE_TREE_POSITIONS[i].z)?{trees:world.nativeTrees.map(o=>({x:o.position.x,z:o.position.z}))}:{}),house:{x:world.house.position.x,z:world.house.position.z,...world.house.position.style&&world.house.position.style!=="classic"||committed?.house?.style?{style:world.house.position.style??"classic"}:{}},roof,canopy,boundary_item_id:boundaryItemId,stall:pose(world.root.getObjectByName("market-stall")),decorations:world.decorations.map(o=>({instance_id:o.userData.instanceId,item_id:o.userData.itemId,...pose(o),...decorationMirrorPose(o)}))});
+  const capture=()=>({...committed?.stall_hidden!==undefined||!world.root.getObjectByName("market-stall").visible?{stall_hidden:!world.root.getObjectByName("market-stall").visible}:{},...committed?.hidden_trees||world.nativeTrees.some(o=>!o.visible)?{hidden_trees:world.nativeTrees.map(o=>!o.visible)}:{},...captureWateringCan(world.wateringCan,committed?.watering_can)?{watering_can:pose(world.wateringCan)}:{},...fieldLayout?{field:{...fieldLayout}}:{},...(committed?.trees||world.nativeTrees.some((o,i)=>o.position.x!==NATIVE_TREE_POSITIONS[i].x||o.position.z!==NATIVE_TREE_POSITIONS[i].z)?{trees:world.nativeTrees.map(o=>({x:o.position.x,z:o.position.z}))}:{}),house:{x:world.house.position.x,z:world.house.position.z,...world.house.position.style&&world.house.position.style!=="classic"||committed?.house?.style?{style:world.house.position.style??"classic"}:{}},roof,canopy,boundary_item_id:boundaryItemId,stall:pose(world.root.getObjectByName("market-stall")),decorations:world.decorations.map(o=>({instance_id:o.userData.instanceId,item_id:o.userData.itemId,...pose(o),...decorationMirrorPose(o),...doorPose(o)}))});
   const definition=id=>data?.catalog.find(d=>d.item_id===id);
   const inventory=id=>data?.inventory.find(d=>d.item_id===id);
   function remaining(id) {
@@ -188,7 +189,11 @@ export function createFieldRuntime(host, options) {
       if(!object){object=createDecoration(def.model_id,season);world.root.add(object);surfacesChanged=true;}
       object.userData.instanceId=item.instance_id;object.userData.itemId=item.item_id;
       if(object.position.x!==item.x||object.position.z!==item.z||object.rotation.y!==item.rotation||(object.scale.x<0)!==(item.mirrored??false))surfacesChanged=true;
-      object.position.set(item.x,.25,item.z);object.rotation.y=item.rotation;applyDecorationMirror(object,item.mirrored);
+      if(item.door)mountDoor(world.house,object);
+      else {
+        unmountDoor(object);
+        object.position.set(item.x,.25,item.z);object.rotation.y=item.rotation;applyDecorationMirror(object,item.mirrored);
+      }
       next.push(object);
     }
     for(const object of existing.values()){disposeDecoration(object);surfacesChanged=true;}
@@ -368,7 +373,7 @@ export function createFieldRuntime(host, options) {
     if(placement?.remove()){christmas.sync(world,nature);emit("已收起，点击保存完成布置");}
   }
   function pointerRay(e){const rect=canvas.getBoundingClientRect();pointer.set((e.clientX-rect.left)/rect.width*2-1,-(e.clientY-rect.top)/rect.height*2+1);ray.setFromCamera(pointer,camera);}
-  function move(e){pointerRay(e);const p=ray.ray.intersectPlane(plane,new T.Vector3());if(p){currentPlacement().move(p.x-(houseDrag?.x??0),p.z-(houseDrag?.z??0));emit();}}
+  function move(e){pointerRay(e);const p=ray.ray.intersectPlane(plane,new T.Vector3());if(p){currentPlacement().move(p.x-(houseDrag?.x??0),p.z-(houseDrag?.z??0),ray.ray);emit();}}
   let down=null,moved=false,houseDrag=null;
   listen("pointerdown",e=>{
     down=[e.clientX,e.clientY];moved=false;houseDrag=null;
@@ -382,7 +387,9 @@ export function createFieldRuntime(host, options) {
     if(currentPlacement()?.active){move(e);down=null;return;}
     if(!down||moved){down=null;return;}down=null;if(options.readOnly)return;pointerRay(e);
     const hit=ray.intersectObject(world.root,true).find(h=>h.object.isMesh&&(h.object.userData.nativeTree===undefined||world.nativeTrees[h.object.userData.nativeTree].visible)&&(!h.object.userData.stall||world.root.getObjectByName("market-stall").visible));
-    if(hit?.object.userData.winterSnowman&&!editing)emit(SNOWMAN_MESSAGE);
+    const hanging=hit?.object.userData.house && !editing ? doorHit(world,ray.ray) : null;
+    if(hanging)requestEdit(()=>{if(placement && world.decorations.includes(hanging))begin(hanging);});
+    else if(hit?.object.userData.winterSnowman&&!editing)emit(SNOWMAN_MESSAGE);
     else if(hit?.object.userData.nativeTree!==undefined&&!editing)requestEdit(()=>startNativeTreeMove(hit.object.userData.nativeTree));
     else if(hit?.object.userData.house&&!editing)options.onSelectHouse?.();
     else if(hit?.object.userData.wateringCan)requestEdit(()=>{if(placement)begin(world.wateringCan);});

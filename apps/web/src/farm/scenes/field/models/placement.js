@@ -1,3 +1,4 @@
+import { mountDoor, unmountDoor, pointsAtDoor } from "./christmas-door.mjs";
 import * as T from "three";
 import { LAND } from "./world.js";
 import { disposeDecoration } from "./decorations.js";
@@ -87,9 +88,19 @@ export function createPlacement(world, authoritativeGrid = null) {
   grid.add(footprint);
   let active = false,
     saved = stall.position.clone(),
+    savedDoor = false,
     savedRotation = stall.rotation.y,
     valid = true;
-  function move(x, z) {
+  function move(x, z, ray) {
+    if (ray && pointsAtDoor(world.house,target,ray) &&
+        !decorations.some(other=>other!==target && other.userData.door)) {
+      mountDoor(world.house,target);
+      footprint.visible = false;
+      valid = true;
+      return true;
+    }
+    unmountDoor(target);
+    footprint.visible = true;
     const cells = placementCells(target);
     const tree = isTreeDecoration(target.userData.decorationId);
     const point = target.userData.nativeTree!==undefined?snapNativeTree(target.userData.nativeTree,x,z):
@@ -162,15 +173,19 @@ export function createPlacement(world, authoritativeGrid = null) {
       grid.visible = true;
       landGrid.visible = !isWaterwheel(object);
       riverGrid.visible = isWaterwheel(object);
-      move(saved.x, saved.z);
+      savedDoor = !!target.userData.door;
+      if (savedDoor) {
+        footprint.visible = false;
+        valid = true;
+      } else move(saved.x, saved.z);
       return true;
     },
-    move(x, z) {
-      if (active) return move(x, z);
+    move(x, z, ray) {
+      if (active) return move(x, z, ray);
       return false;
     },
     rotate() {
-      if (!active || target.userData.nativeTree!==undefined) return;
+      if (!active || target.userData.door || target.userData.nativeTree!==undefined) return;
       const before=placementCells(target);
       const cornerX=target.position.x-before[0]*CELL_SIZE/2;
       const cornerZ=target.position.z-before[1]*CELL_SIZE/2;
@@ -187,6 +202,8 @@ export function createPlacement(world, authoritativeGrid = null) {
     },
     cancel() {
       if (!active) return;
+      if (savedDoor) mountDoor(world.house,target);
+      else unmountDoor(target);
       target.position.copy(saved);
       target.rotation.y = savedRotation;
       if (isNew) {

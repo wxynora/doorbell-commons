@@ -12,7 +12,7 @@ export interface SceneDecorationLayout {
   canopy: "plain" | "floral";
   stall: SceneDecorationPose;
   boundary_item_id?: "farm_decor:white_fence" | "farm_decor:timber_fence" | "farm_decor:stone_wall" | "farm_decor:hedge" | "farm_decor:ghost_fence" | null | undefined;
-  decorations: (SceneDecorationPose & { instance_id: string; item_id: string; mirrored?: boolean | undefined })[];
+  decorations: (SceneDecorationPose & { instance_id: string; item_id: string; door?: true | undefined; mirrored?: boolean | undefined })[];
 }
 export interface SceneDecorationData {
   saved_layouts?: readonly {slot:1|2|3;name?:string|undefined;decoration_count:number}[] | undefined;
