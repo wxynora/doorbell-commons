@@ -46,17 +46,17 @@ export function bakedColor({rgb,kind,level,top,warm},season,weather,night){
   const leaves=[[1.25,1.28,.94],[.86,1.12,.82],[2.15,.88,.51],[.94,1,1.12]][season];
   return rgb.map((base,k)=>{
     const wet=weather===1;
-    const diffuse=(.31+1.18*t)*finish*(wet?.68:1);
+    const diffuse=(.84+.18*t)*Math.sqrt(finish)*(wet?.87:1);
     let v=base*diffuse*tint[k]*(foliage?leaves[k]:1);
     if(metal || kind==="bronze"){
       const reflection=Math.exp(-((t-.68)**2)/.004);
       v=v*(.54+.96*t)+reflection*(metal?.42:.24)*[1,.82,.58][k];
     }
-    if(night)v=v*[.4,.52,.75][k]+warm*[.69,.34,.098][k];
+    if(night)v=v*[.97,.98,1][k]+warm*[.32,.14,.035][k];
     if(wet && top)v+=top*[.069,.092,.145][k]*(night?.52:1);
     if(weather===2 && top){
       const cover=top===2?.93:.41;
-      v=v*(1-cover)+cover*(night?[.32,.45,.74]:[.96,.98,1])[k]*(.69+.4*t);
+      v=v*(1-cover)+cover*([.99,.984,.96])[k]*(.69+.4*t);
     }
     if(light)v=(night?[1,.81,.35]:[1,.84,.49])[k]*(.87+.24*t);
     return Math.round(255*clamp(v));

@@ -7,10 +7,17 @@ export async function loadPiece(bytes){
   const {scene}=await new GLTFLoader(manager).parseAsync(bytes,"");
   const mesh=scene.children[0];
   if(!mesh.material.isMeshBasicMaterial || !mesh.geometry.attributes._palette)throw Error("Unlit furniture required");
+  const original=mesh.material;
+  mesh.material=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});
+  mesh.material.onBeforeCompile=shader=>{
+    shader.vertexShader="attribute float _glow; varying float warmWindow;\n"+shader.vertexShader.replace("#include <begin_vertex>","#include <begin_vertex>\nwarmWindow=_glow;");
+    shader.fragmentShader="varying float warmWindow;\n"+shader.fragmentShader.replace("#include <emissivemap_fragment>","#include <emissivemap_fragment>\ntotalEmissiveRadiance+=warmWindow*vec3(1.05,.61,.19)+diffuseColor.rgb*vec3(.032,.029,.022);");
+  };
+  original.dispose();
   return mesh;
 }
 
-// All lighting is baked. Changing the environment only selects stored RGB values.
+// Ambient shading and snow are baked. Garden lights use the packed normals.
 export function applyPalette(mesh,colors,stride,index){
   const palette=new Float32Array(stride);
   const color=new T.Color();

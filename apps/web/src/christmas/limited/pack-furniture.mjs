@@ -16,7 +16,7 @@ globalThis.FileReader=class {
     this.onloadend();
   }
 };
-const version="LY-XMAS26-BAKED-3";
+const version="LY-XMAS26-LIT-001";
 const tileByFinish={biscuit:0,wood:1,snow:2,icing:2,wool:4,brass:5,bronze:6,spruce:7,light:8};
 const atlas=execFileSync("python3",["surfaces.py"],{cwd:new URL(".",import.meta.url)});
 const blocks=[Buffer.from(version),atlas],offsets={},entries=[],lookup=new Map();
@@ -73,7 +73,10 @@ for(const id of [...days.map(d=>d[0]),...finishes,...shopOnly]){
     colors.set(bakedColor(entries[codes[i]],3,0,false),j);
     for(let k=j;k<j+3;k++)p[k]=Math.round(p[k]*10000)/10000;
   }
-  g.deleteAttribute("normal");
+  const normal=new Int8Array(n.length);
+  for(let i=0;i<n.length;i++)normal[i]=Math.round(n[i]*127);
+  g.setAttribute("normal",new T.BufferAttribute(normal,3,true));
+  g.setAttribute("glow",new T.BufferAttribute(new Uint8Array(surfaces.map(s=>s.kind==="light"?255:0)),1,true));
   g.setAttribute("uv",new T.BufferAttribute(uv,2,true));
   g.setAttribute("color",new T.BufferAttribute(colors,3,true));
   g.setAttribute("palette",new T.BufferAttribute(codes,1));

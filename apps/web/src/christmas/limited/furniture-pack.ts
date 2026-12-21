@@ -61,8 +61,8 @@ async function unpack(compressed:ReadableStream<BufferSource>){
     const doc=JSON.parse(new TextDecoder().decode(new Uint8Array(meta,0,length)));
     if(doc.nodes.length!==1 || doc.nodes[0].name!==id || doc.nodes[0].children ||
        doc.buffers.length!==1 || doc.buffers[0].uri!==undefined || doc.buffers[0].byteLength!==byteLength ||
-       doc.images || doc.textures || doc.meshes.length!==1 || doc.extensionsUsed.join()!=="KHR_materials_unlit" ||
-       doc.accessors[3].max[0]*3>=paletteBytes)throw Error("model");
+       doc.images || doc.textures || doc.meshes.length!==1 || doc.extensionsUsed.join()!=="KHR_mesh_quantization,KHR_materials_unlit" ||
+       doc.accessors[doc.meshes[0].primitives[0].attributes._PALETTE].max[0]*3>=paletteBytes)throw Error("model");
   }
   return data;
 }
