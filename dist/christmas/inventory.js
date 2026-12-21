@@ -1,21 +1,35 @@
-import {cloneFarmForMutation} from "../farm-mutation-scope.js";
+import {writeFarmStatePaths} from "../farm-state-writer.js";
 import {decorationState} from "../domain/farm-decoration/state.js";
 import {decorationById} from "../domain/farm-decoration/catalog.js";
 import {isChristmasSeed} from "./seeds.js";
 
-// One staged replacement per household, even on the final double-seed day.
-export function rewardFarm(farm, items) {
-  const working=cloneFarmForMutation(farm);
-  for(const item of items) {
-    if(isChristmasSeed(item) || item==="snowball_vegetable" || item==="winter_wheat") {
-      working.seeds[item]=(working.seeds[item]??0)+1;
+// Join the existing Christmas transaction. Publish only after its COMMIT.
+export function stageChristmasRewards(db, farm, items) {
+  const seeds = new Map();
+  let furniture;
+  for (const item of items) {
+    if (isChristmasSeed(item) || item === "snowball_vegetable" || item === "winter_wheat") {
+      seeds.set(item, (seeds.get(item) ?? farm.seeds[item] ?? 0) + 1);
       continue;
     }
-    const id="farm_decor:christmas_"+item;
-    if(decorationById.get(id)?.price_farm_coins!==0) throw new Error("unknown_christmas_reward");
-    const state=decorationState(working);
-    state.owned[id]=(state.owned[id]??0)+1;
-    working.farmDecorations=state;
+    const id = "farm_decor:christmas_" + item;
+    if (decorationById.get(id)?.price_farm_coins !== 0) throw new Error("unknown_christmas_reward");
+    furniture ??= farm.farmDecorations
+      ? {...farm.farmDecorations, owned: {...farm.farmDecorations.owned}}
+      : decorationState(farm);
+    furniture.owned[id] = (furniture.owned[id] ?? 0) + 1;
   }
-  return working;
+  const updates = Array.from(seeds, ([item,value]) => ({path:["seeds",item],value}));
+  if (furniture) {
+    if (!farm.farmDecorations) updates.push({path:["farmDecorations"],value:furniture});
+    else for (const [id,value] of Object.entries(furniture.owned)) {
+      if (farm.farmDecorations.owned[id] !== value)
+        updates.push({path:["farmDecorations","owned",id],value});
+    }
+  }
+  writeFarmStatePaths(db, farm.id, updates);
+  return {publish() {
+    for (const [item,value] of seeds) farm.seeds[item] = value;
+    if (furniture) farm.farmDecorations = furniture;
+  }};
 }

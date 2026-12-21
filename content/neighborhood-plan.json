@@ -78,7 +78,8 @@
       "TX5278": "bridge_river",
       "8TJEM4": "bridge_river",
       "4XYJGE": "bridge_river",
-      "3ET3FE": "bridge_river"
+      "3ET3FE": "bridge_river",
+      "BU7PRW": "bridge_river"
     }
   },
   "S7H2VK": {
@@ -112,7 +113,8 @@
       "TX5278": "bridge_river",
       "8TJEM4": "bridge_river",
       "4XYJGE": "bridge_river",
-      "3ET3FE": "bridge_river"
+      "3ET3FE": "bridge_river",
+      "BU7PRW": "bridge_river"
     }
   },
   "CD3NZK": {
@@ -146,7 +148,8 @@
       "TX5278": "bridge_river",
       "8TJEM4": "bridge_river",
       "4XYJGE": "bridge_river",
-      "3ET3FE": "bridge_river"
+      "3ET3FE": "bridge_river",
+      "BU7PRW": "bridge_river"
     }
   },
   "8TJEM4": {
@@ -225,7 +228,8 @@
       "TX5278": "bridge_river",
       "8TJEM4": "bridge_river",
       "4XYJGE": "bridge_river",
-      "3ET3FE": "bridge_river"
+      "3ET3FE": "bridge_river",
+      "BU7PRW": "bridge_river"
     }
   },
   "YX5AWC": {
@@ -240,7 +244,23 @@
       "TX5278": "bridge_river",
       "8TJEM4": "bridge_river",
       "4XYJGE": "bridge_river",
-      "3ET3FE": "bridge_river"
+      "3ET3FE": "bridge_river",
+      "BU7PRW": "bridge_river"
+    }
+  },
+  "BU7PRW": {
+    "planId": "lingye-neighborhood-20261115",
+    "region": "slope",
+    "neighbors": [],
+    "arrivals": {
+      "DQVQ8R": "river_slope",
+      "MVEC6P": "river_slope",
+      "C6QMCE": "river_slope",
+      "8TJEM4": "river_slope",
+      "4XYJGE": "river_slope",
+      "3ET3FE": "river_slope",
+      "ZMQAFB": "river_slope",
+      "YX5AWC": "river_slope"
     }
   }
 }

@@ -1,4 +1,4 @@
-import {rewardFarm} from "./christmas/inventory.js";
+import {stageChristmasRewards} from "./christmas/inventory.js";
 import {eventEnd} from "./christmas/calendar.js";
 import {setChristmasSaleWindow} from "./domain/farm-decoration/catalog.js";
 import {christmasLedger,settlementJob} from "./christmas/settlement.js";
@@ -1417,9 +1417,7 @@ export function startServer(port, host = "127.0.0.1", options = {}) {
         goldForFarm:id=>lingyeWorldDatabase.prepare(
             "SELECT available_gold FROM farm_states JOIN economy_accounts USING(resident_id) WHERE farm_id=?"
         ).get(id)?.available_gold,
-        stageRewards:(id,items)=>withWorldCommitContext({balanceAuthority:"farm",actor:"system"},()=>
-            replaceFarm(id,rewardFarm(readFarm(id),items),{deferPublication:true})),
-
+        stageRewards:(id,items)=>stageChristmasRewards(lingyeWorldDatabase,readFarm(id),items),
         eligible:id=>{
             const row=lingyeWorldDatabase.prepare(
                 "SELECT resident_id FROM farm_states WHERE farm_id=?"
