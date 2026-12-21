@@ -8,6 +8,13 @@ export function setNatureWorldProvider(provider) {
         throw new TypeError("nature world provider must be a function");
     natureWorldProvider = provider;
 }
+// Synchronous day settlement reads the staged calendar before the atomic farm/world commit.
+export function withStagedNatureWorld(provider, settle) {
+    const previous = natureWorldProvider;
+    natureWorldProvider = provider;
+    try { return settle(); }
+    finally { natureWorldProvider = previous; }
+}
 /** P4 已启用时返回统一生态季；尚未启用的旧世界保持既有加速季节。 */
 export function currentSeason(now, natureWorld = natureWorldProvider()) {
     const ecological = ecologicalSeasonAt(natureWorld, now);

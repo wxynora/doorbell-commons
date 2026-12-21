@@ -1,3 +1,4 @@
+import {withStagedNatureWorld} from "./time.js";
 import {cloneFarmForMutation} from "./farm-mutation-scope.js";
 // P4 正式玩法接线：部署激活、北京时间日界推进、P3 地块/病例、钓鱼与恢复结算。
 import { createHash } from "node:crypto";
@@ -17,6 +18,7 @@ import { FLOOD_FISH_COLLECTED_TEXT, grantFloodFish } from "./fishing.js";
 import {
     NatureContractError,
     activateNatureWorld,
+    beginChristmasWeather,
     advanceNatureWorld,
     beijingDayIndex,
     beijingDayStart,
@@ -560,7 +562,17 @@ export function advanceNatureGameplay(now = Date.now(), options = {}) {
     if (options.weatherUpgrade?.forecast)
         world = enableWeatherGeneration(world, { ...options.weatherUpgrade.forecast, now });
     const today = beijingDayIndex(now);
-    const firstDay = Math.max(world.activationDay, world.lastAdvancedDay + 1);
+    const opening = !world.christmas && options.christmasOpensAt != null && now >= options.christmasOpensAt;
+    const priorDay = world.lastAdvancedDay;
+    const replacedWeather = opening ? world.weatherPlan.find(entry => entry.dayIndex === priorDay) : null;
+    if (opening) beginChristmasWeather(world, options.christmasOpensAt, now);
+    const switchDay = replacedWeather && priorDay === world.christmas?.start ? priorDay : null;
+    const settle = () => settleNatureDays(world, today, options, switchDay, replacedWeather);
+    return opening && world.christmas ? withStagedNatureWorld(() => world, settle) : settle();
+}
+
+function settleNatureDays(world, today, options, switchDay, replacedWeather) {
+    const firstDay = switchDay ?? Math.max(world.activationDay, world.lastAdvancedDay + 1);
     const processDays = firstDay <= today ? Array.from({ length: today - firstDay + 1 }, (_, index) => firstDay + index) : [today];
     let committedFarms = [];
     const publicExpedition = options.publicExpedition === undefined ? getPublicExpeditionWorld() : options.publicExpedition;
@@ -568,7 +580,8 @@ export function advanceNatureGameplay(now = Date.now(), options = {}) {
     for (const day of processDays) {
         const dayNow = beijingDayStart(day) + (options.weatherUpgrade ? 0 : 12 * 3_600_000);
         const farms = (sourceFarms ?? playerFarms()).map((farm) => cloneFarmForMutation(farm));
-        for (const farm of farms) advanceFarmGrowth(farm, beijingDayStart(day));
+        const switchToday = day === switchDay;
+        for (const farm of farms) advanceFarmGrowth(farm, switchToday ? world.christmas.opensAt : beijingDayStart(day));
         const firstTogetherFlood = ongoingNatureEvents(world).some(event => isFirstTogetherFlood(publicExpedition, event));
         const deferredAnimals = new Set();
         for (const farm of farms) {
@@ -608,7 +621,7 @@ export function advanceNatureGameplay(now = Date.now(), options = {}) {
             for (const farm of farms) {
                 if (!farm.lingyeWeatherUpgrade) continue;
                 const before = snapshotWinterNoticeState(farm);
-                if (!advanceWeatherForFarm(farm, weather, options.weatherUpgrade)) continue;
+                if (!advanceWeatherForFarm(farm, weather, options.weatherUpgrade, switchToday ? replacedWeather.condition : undefined)) continue;
                 recordWinterNoticeFacts(farm, world.winterEvent, day, before, world.weatherPlan);
                 advancedFarms.push(farm);
             }
@@ -708,7 +721,7 @@ export function startNatureRuntimeScheduler(options = {}) {
                 preflightComplete = true;
             }
         }
-        return advanceNatureGameplay(at, { config, weatherUpgrade: options.weatherUpgrade });
+        return advanceNatureGameplay(at, { config, weatherUpgrade: options.weatherUpgrade, christmasOpensAt: options.christmasOpensAt });
     };
     advance(now());
     let stopped = false;
@@ -722,7 +735,9 @@ export function startNatureRuntimeScheduler(options = {}) {
         let resolvePending, rejectPending;
         const promise = new Promise((resolve, reject) => { resolvePending = resolve; rejectPending = reject; });
         promise.catch(() => {});
-        pending = { promise, resolve: resolvePending, reject: rejectPending };
+        const midnight = nextBeijingDayBoundary(current);
+        const wakeAt = options.christmasOpensAt > current ? Math.min(midnight, options.christmasOpensAt) : midnight;
+        pending = { promise, resolve: resolvePending, reject: rejectPending, wakeAt };
         timer = setTimer(() => {
             if (stopped)
                 return;
@@ -739,7 +754,7 @@ export function startNatureRuntimeScheduler(options = {}) {
             finally {
                 schedule();
             }
-        }, Math.max(0, nextBeijingDayBoundary(current) - current));
+        }, Math.max(0, wakeAt - current));
         timer?.unref?.();
     };
     schedule();
@@ -755,7 +770,8 @@ export function startNatureRuntimeScheduler(options = {}) {
             if (failed && options.weatherUpgrade && config && at >= config.activationAt) throw failed;
             return;
         }
-        if (world.lastAdvancedDay >= beijingDayIndex(at)) return;
+        // An opening within an already settled day still has an outstanding weather transition.
+        if (world.lastAdvancedDay >= beijingDayIndex(at) && at < pending.wakeAt) return;
         if (failed) throw failed;
         await pending.promise;
         const advanced = readNatureWorld();

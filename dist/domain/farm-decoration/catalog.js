@@ -1,5 +1,20 @@
 // Separate namespace: old ranch decoration holdings are never imported here.
+let christmasWindow;
+export function setChristmasSaleWindow(window) { christmasWindow = window; }
+export const isChristmasDecoration = id => id?.startsWith("farm_decor:christmas_") || id === "farm_decor:house_frosting";
 const rows = [
+  ["christmas_wreath","双铃门环",1,1,0],
+  ["christmas_stocking","壁挂暖袜",1,1,0],
+  ["christmas_lamp","星光提灯",1,1,0],
+  ["christmas_cookie","姜饼门牌",1,1,0],
+  ["christmas_friends","初雪伙伴",1,1,0],
+  ["christmas_bench","松枝长椅",2,1,0],
+  ["christmas_tree","初雪云杉",2,2,0],
+  ["christmas_clock","报时小阁",1,1,28000],
+  ["christmas_hearth","苹果红壁炉",2,1,48000],
+  ["christmas_swing","雪夜秋千",2,2,58000],
+  ["christmas_train","礼物小火车",3,1,68000],
+  ["house_frosting","糖霜小屋",1,1,150000,"unlock","house"],
   ["snow_fort", "团团雪堡", 3, 2, 0],
   ["snow_king", "雪王", 4, 3, 0],
   ["small_snow_fort", "团团小雪堡", 1, 1, 0],
@@ -140,6 +155,8 @@ export function farmDecorationSaleDescription(item, now = Date.now(), saleStartA
 
 export function isDecorationSaleOpen(item, now = Date.now(), saleStartAt = WITCH_PUMPKIN_SALE_START_AT) {
   const id = typeof item === "string" ? item : item?.item_id;
+  if (isChristmasDecoration(id)) return !!christmasWindow && decorationById.get(id)?.price_farm_coins > 0 &&
+    now >= christmasWindow.opensAt && now < christmasWindow.endsAt;
   if (["farm_decor:snow_fort", "farm_decor:small_snow_fort", "farm_decor:snow_king"].includes(id)) return false; // Activity reward only; also excluded from gacha.
   if (id === WITCH_PUMPKIN_DECORATION_ID) {
     const window = witchPumpkinSaleWindow(saleStartAt);
@@ -149,5 +166,5 @@ export function isDecorationSaleOpen(item, now = Date.now(), saleStartAt = WITCH
   return !HALLOWEEN_DECORATION_IDS.has(id) || Number(now) < HALLOWEEN_DECORATION_SALE_UNTIL;
 }
 export function isDecorationGachaEligible(item, now = Date.now()) {
-  return item?.layer === "furniture" && isDecorationSaleOpen(item, now);
+  return !isChristmasDecoration(item?.item_id) && item?.layer === "furniture" && isDecorationSaleOpen(item, now);
 }

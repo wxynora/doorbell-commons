@@ -1,3 +1,4 @@
+import {isChristmasSeed} from "../../christmas/seeds.js";
 import { GROW_TICKS, SEED_PRICE, WATER_LUCK_CAP, WATER_LUCK_PER } from "../../config.js";
 import { crops, getCrop } from "../../content.js";
 import { onTaskEvent } from "../../tasks.js";
@@ -69,6 +70,7 @@ export function plant(farm, plotId, seedType, limitedId, now) {
                 delete farm.seeds[limitedId];
         }
         else {
+            if (isChristmasSeed(limitedId)) return {ok:false,error:`你没有「${crop.name}」的种子。`};
             return { ok: false, error: `你没有「${crop.name}」的种子——${crop.category === "ugc" ? "先设计它、或去摊位买" : "去熔炼，或等它在商店随机刷出来时买（每种每天限 1 颗）"}。` };
         }
         plot.crop = { seedType: "limited", limitedId, growTicks: halloweenPlantGrowTicks({

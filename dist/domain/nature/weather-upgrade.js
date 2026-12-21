@@ -50,13 +50,20 @@ export function extendWeatherPlan(entries, startDay, throughDay, generate) {
 }
 
 /** Apply one real weather day exactly once. The caller supplies every rule. */
-export function advancePlotWeather(previous, weather, terrain, rules) {
+export function advancePlotWeather(previous, weather, terrain, rules, replacedCondition) {
     if (!previous || !weather || !terrain || !rules?.snow)
         throw new TypeError("plot state, weather, terrain and reviewed rules are required");
     const day = integer(weather.dayIndex, "weather day");
     const lastDay = integer(previous.lastDay, "last weather day");
     if (typeof weather.condition !== "string" || !weather.condition) throw new TypeError("weather condition required");
     if (day === lastDay) {
+        // A mid-day Christmas opening adds snow once without re-running moisture or undoing care.
+        if (weather.condition === "light_snow" && replacedCondition != null &&
+            previous.lastCondition === replacedCondition && replacedCondition !== weather.condition) {
+            const snow = level(previous.snow, rules.snow.capacity, "snow");
+            return { ...previous, lastCondition: weather.condition,
+                snow: Math.min(rules.snow.capacity, snow + deltaFor(rules.snow, weather.condition, terrain)) };
+        }
         if (previous.lastCondition !== weather.condition) throw new Error("weather_day_conflict");
         return { ...previous };
     }

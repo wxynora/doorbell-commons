@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { currentChampionState, championLease, CHAMPION_FURNITURE_ID } from "./champion-lease.js";
-import { FARM_DECORATION_CATALOG, WITCH_PUMPKIN_DECORATION_ID, decorationById, farmDecorationPrice, farmDecorationSaleDescription, isDecorationSaleOpen } from "./catalog.js";
+import { isChristmasDecoration, FARM_DECORATION_CATALOG, WITCH_PUMPKIN_DECORATION_ID, decorationById, farmDecorationPrice, farmDecorationSaleDescription, isDecorationSaleOpen } from "./catalog.js";
 import { decorationGrid } from "./layout.js";
 import { bumpDaily } from "../../daily.js";
 import { houseState, housePurchaseError, HOUSE_STYLES, houseStyleItem } from "./house.js";
@@ -31,7 +31,7 @@ export function decorationState(farm, now=Date.now()) {
 }
 function decorationCatalogFor(owned, now, saleStartAt) {
   return FARM_DECORATION_CATALOG
-    .filter(item => item.item_id !== WITCH_PUMPKIN_DECORATION_ID || isDecorationSaleOpen(item, now, saleStartAt) || owned[item.item_id] > 0)
+    .filter(item => (!isChristmasDecoration(item.item_id) && item.item_id !== WITCH_PUMPKIN_DECORATION_ID) || isDecorationSaleOpen(item, now, saleStartAt) || owned[item.item_id] > 0)
     .map(item => {
       const saleDescription = farmDecorationSaleDescription(item, now, saleStartAt);
       return {

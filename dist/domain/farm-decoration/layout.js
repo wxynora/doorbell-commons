@@ -78,11 +78,12 @@ export function validateDecorationLayout(farm, layout, owned) {
   if (layout.field) {
     const fixtures=[...layout.stall_hidden?[]:[rectangle(layout.stall,[2,2])],...(layout.watering_can?[rectangle(layout.watering_can,[1,1])]:[]),...layout.decorations.flatMap(item=>{
       const definition=decorationById.get(item.item_id);
-      return definition?[rectangle(item,definition.cells)]:[];
+      return definition && !item.door?[rectangle(item,definition.cells)]:[];
     })];
     if (!canPlaceField(layout.field,farm.plots??[],createPlacementTerrain([],housePosition),fixtures)) return "invalid_layout";
   }
   const counts = {}, ids = new Set();
+  let doorOccupied = false;
   function place(pose, cells, water = false) {
     if (!footprint(pose, cells)) return false;
     const polygon = rectangle(pose, cells);
@@ -92,7 +93,7 @@ export function validateDecorationLayout(farm, layout, owned) {
   if (layout.stall_hidden?!footprint(layout.stall,[2,2]):!place(layout.stall, [2, 2])) return "invalid_stall_position";
   if (!layout.stall_hidden && house.level >= 2 && overlapsHouseExtension(layout.stall, [2, 2], housePosition)) return "invalid_stall_position";
   for (const item of layout.decorations) {
-    if (!exactKeys(item, ["instance_id", "item_id", "x", "z", "rotation", ...(Object.hasOwn(item??{},"mirrored") ? ["mirrored"] : [])]) || typeof item.instance_id !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(item.instance_id) || ids.has(item.instance_id)) return "invalid_instance";
+    if (!exactKeys(item, ["instance_id", "item_id", "x", "z", "rotation", ...(Object.hasOwn(item??{},"door") ? ["door"] : []), ...(Object.hasOwn(item??{},"mirrored") ? ["mirrored"] : [])]) || typeof item.instance_id !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(item.instance_id) || ids.has(item.instance_id)) return "invalid_instance";
     if (Object.hasOwn(item,"mirrored") && (typeof item.mirrored !== "boolean" || !["farm_decor:cat_pumpkin","farm_decor:pumpkin_lamppost"].includes(item.item_id))) return "invalid_instance";
     ids.add(item.instance_id);
     const definition = decorationById.get(item.item_id);
@@ -101,6 +102,12 @@ export function validateDecorationLayout(farm, layout, owned) {
     if (house.level >= 2 && !isGroundDecoration(definition) && overlapsHouseExtension(item, definition.cells, housePosition)) return "invalid_decoration_position";
     counts[item.item_id] = (counts[item.item_id] ?? 0) + 1;
     if (definition.purchase_mode === "unit" && counts[item.item_id] > owned[item.item_id]) return "decoration_quantity_exceeded";
+    if (Object.hasOwn(item,"door")) {
+      if (item.door !== true || doorOccupied || item.x !== 0 || item.z !== 0 || item.rotation !== 0 ||
+          !["christmas_wreath","christmas_stocking","christmas_cookie"].includes(definition.model_id)) return "invalid_decoration_position";
+      doorOccupied = true;
+      continue;
+    }
     if (!place(item, definition.cells, definition.model_id === "waterwheel")) return "invalid_decoration_position";
   }
   return null;

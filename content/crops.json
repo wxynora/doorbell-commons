@@ -4256,6 +4256,43 @@
     "lore": "",
     "plantLine": "",
     "midAutumnSilverBase": 12
+  },
+  {
+    "id": "bell_tomato",
+    "name": "铃铛番茄",
+    "latin": "Solanum lycopersicum",
+    "desc": "",
+    "category": "limited",
+    "rarity": "R",
+    "growTicks": 7,
+    "water": 3,
+    "seedPrice": 8,
+    "sellPrice": 24,
+    "family": null,
+    "mechanicText": null,
+    "mechanicStatus": "active",
+    "mechanicSystem": null,
+    "availability": "single",
+    "seasons": "冬",
+    "unlockTier": 1
+  },
+  {
+    "id": "star_berry",
+    "name": "星灯浆果",
+    "latin": "Fragaria × ananassa",
+    "desc": "",
+    "category": "limited",
+    "rarity": "R",
+    "growTicks": 10,
+    "water": 3,
+    "seedPrice": 12,
+    "sellPrice": 35,
+    "family": null,
+    "mechanicText": null,
+    "mechanicStatus": "active",
+    "mechanicSystem": null,
+    "availability": "single",
+    "seasons": "冬",
+    "unlockTier": 1
   }
-
 ]

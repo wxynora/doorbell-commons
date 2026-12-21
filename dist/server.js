@@ -1,3 +1,9 @@
+import {rewardFarm} from "./christmas/inventory.js";
+import {eventEnd} from "./christmas/calendar.js";
+import {setChristmasSaleWindow} from "./domain/farm-decoration/catalog.js";
+import {christmasLedger,settlementJob} from "./christmas/settlement.js";
+import { christmasOption, createChristmasTogether } from "./christmas/together.js";
+import { christmasHandler } from "./server/doorbell/christmas.js";
 import { areNearNeighbors, neighborhoodArrival } from "./domain/nature/neighborhood.js";
 import { ownFarmPersistenceScope } from "./server/farm-persistence-scope.js";
 import { withFarmMutationScope, currentFarmMutationScope, captureComponentMutation, cloneFarmForMutation, snapshotFarmMutation, farmMutationChanged } from "./farm-mutation-scope.js";
@@ -89,13 +95,15 @@ let activeWeatherUpgradeRuntime = null;
 let activeHalloweenFarmRuntime = null;
 let activeHalloweenCandyTool = null;
 configureTogetherSeason3Authority({getDatabase:()=>activeLingyeWorldDatabase,getBackend:()=>activeLingyeWorldBackend});
-function executeDoorbellFarmActionCore(farm, action, params, detail, now) {
+function executeDoorbellFarmActionCore(farm, action, params, detail, now, christmas) {
     const residentId = activeLingyeWorldDatabase && activeLingyeWorldBackend
         ? farmResidentId(activeLingyeWorldDatabase, farm) : null;
     const detention = activeDetentionForFarm(farm, now, residentId);
     if (detention && (!detentionAllowsFarmAction(action) ||
         (action === "status" && Object.hasOwn(params, "option"))))
         return { status: 400, json: { ok: false, code: "RESIDENT_DETAINED", text: detentionBlockedFarmActionText(detention) } };
+    if (action === "together" && christmasOption(params.option))
+        return christmas.choose(farm.id, params.option, now);
     if (action === 'decorate') return handleFarmDecorationAction(farm, params);
     if ((action === "visit" || action === "status") && Object.hasOwn(params, "option"))
         return executeWeatherOption({ database: activeLingyeWorldDatabase, actor: farm, action,
@@ -168,27 +176,28 @@ function executeDoorbellFarmActionCore(farm, action, params, detail, now) {
         if (entry) result.json.text = `${result.json.text}\n\n${entry}`;
     }
     if (action === 'together' && body.option === undefined && result.json?.ok === true) {
-        const entry = midAutumnEntryText(now, farm);
+        const entry = (body.view !== "history" && christmas.entry(now)) || midAutumnEntryText(now, farm);
         if (entry) result.json.text = `${result.json.text}\n\n${entry}`;
     }
     if (action === "status" && result.json?.ok === true) {
         appendCareerStatusNotices(activeLingyeWorldDatabase, activeLingyeWorldBackend, farm, result);
         appendOwnWeatherOptions({ database: activeLingyeWorldDatabase, farm: readFarm(farm.id),
             result, rules: activeWeatherUpgradeRuntime, now, residentId, allowActions: !detention });
-        const entry = midAutumnActivityStatusText(now);
+        const entry = christmas.reminder(now) || midAutumnActivityStatusText(now);
         if (entry) result.json.text = `${result.json.text}\n\n${entry}`;
     }
     return result;
 }
-function executeDoorbellFarmAction(farm, action, params, detail, now, sourceOp) {
+function executeDoorbellFarmAction(christmas, farm, action, params, detail, now, sourceOp) {
+    const christmasChoice = action === "together" && christmasOption(params.option);
     const halloweenCandyEat = action === "together" && isHalloweenCandyEatOption(params.option);
     const weatherOption = isWeatherOptionAction(action, params);
     const execute = () => {
         try {
             return withWorldCommitContext({ balanceAuthority: "farm", actor: "agent",
                 ...(activeWeatherUpgradeRuntime ? { businessNow: now } : {}) }, () => {
-                const out = executeDoorbellFarmActionCore(farm, action, params, detail, now);
-                return halloweenCandyEat || weatherOption ? out : appendNpcMotionReceipt(farm, out,
+                const out = executeDoorbellFarmActionCore(farm, action, params, detail, now, christmas);
+                return christmasChoice || halloweenCandyEat || weatherOption ? out : appendNpcMotionReceipt(farm, out,
                     isNpcMotionChoice(action, params) ? undefined : sourceOp, now,
                     { motions: glimmerContentEditor.motions, save, restore: restoreCommittedWorldInMemory, getFarm, view: farmView, context:{args:params,residentId:farm.doorbellMcpMigration?.residentId ?? farm.id} });
             });
@@ -1075,6 +1084,9 @@ function maintenanceOut(req, res, parts, method) {
     return jsonOut(res, 503, { ok: false, text: MAINTENANCE_API_TEXT });
 }
 export function startServer(port, host = "127.0.0.1", options = {}) {
+    const christmas=options.christmas ?? (process.env.AIFARM_CHRISTMAS_CONFIG
+        ? JSON.parse(process.env.AIFARM_CHRISTMAS_CONFIG) : null);
+    const christmasOpensAt=christmas?.opensAt;
     const weatherEnablePreflight = options.weatherUpgrade ? preflightNatureWeatherActivation({
         now: (options.natureScheduler?.now ?? Date.now)(), config: options.natureScheduler?.config,
     }) : null;
@@ -1203,7 +1215,7 @@ export function startServer(port, host = "127.0.0.1", options = {}) {
             applyTogetherSeason3StartupSelection(togetherStorySelection, {
                 now: Date.now(),
                 ...(options.weatherUpgrade ? { synchronizeNature: at => advanceNatureGameplay(at, {
-                    config: options.natureScheduler?.config,
+                    config: options.natureScheduler?.config, christmasOpensAt,
                     weatherUpgrade: options.weatherUpgrade,
                 }) } : {}),
             }));
@@ -1396,8 +1408,32 @@ export function startServer(port, host = "127.0.0.1", options = {}) {
             },
         });
     };
+    const syncChristmas=()=>withWorldCommitContext({balanceAuthority:"ledger",actor:"system"},syncLedgerProjection);
+    const christmasHomes=()=>lingyeWorldDatabase.prepare(
+        "SELECT f.farm_id farm,f.position FROM farm_states f JOIN residents r ON r.resident_id=f.resident_id ORDER BY f.position"
+    ).all().filter(row=>farmResidentId(lingyeWorldDatabase,readFarm(row.farm)));
+    setChristmasSaleWindow(christmas && {opensAt:christmas.opensAt,endsAt:eventEnd(christmas.opensAt)});
+    const christmasConfig=christmas && {homes:christmasHomes,...christmas,
+        goldForFarm:id=>lingyeWorldDatabase.prepare(
+            "SELECT available_gold FROM farm_states JOIN economy_accounts USING(resident_id) WHERE farm_id=?"
+        ).get(id)?.available_gold,
+        stageRewards:(id,items)=>withWorldCommitContext({balanceAuthority:"farm",actor:"system"},()=>
+            replaceFarm(id,rewardFarm(readFarm(id),items),{deferPublication:true})),
+
+        eligible:id=>{
+            const row=lingyeWorldDatabase.prepare(
+                "SELECT resident_id FROM farm_states WHERE farm_id=?"
+            ).get(id);
+            if(!row?.resident_id)return false;
+            const target=readFarm(id);
+            return !!target && farmResidentId(lingyeWorldDatabase,target)===row.resident_id;
+        },
+        ledger:christmasLedger(lingyeWorldBackend.trustedSystemCommands,
+            id=>farmResidentId(lingyeWorldDatabase,readFarm(id)),christmas.opensAt)};
+    const settleChristmas=settlementJob(lingyeWorldDatabase,christmasConfig,syncChristmas);
+    const handleChristmas = christmasHandler(lingyeWorldDatabase, christmasConfig, syncChristmas);
     const handleDoorbellInternal = createDoorbellInternalHandler(
-        executeDoorbellFarmAction,
+        executeDoorbellFarmAction.bind(null, createChristmasTogether(lingyeWorldDatabase, christmasConfig)),
         lingyeActionExecutor,
         doorbellCareerBenefitsForFarm,
         {
@@ -1417,13 +1453,13 @@ export function startServer(port, host = "127.0.0.1", options = {}) {
     );
     let stopNatureScheduler, stopP3Scheduler, unbindP3NatureDayGate;
     if (options.weatherUpgrade) {
-        stopNatureScheduler = startNatureRuntimeScheduler({ ...options.natureScheduler, weatherUpgrade: options.weatherUpgrade, weatherEnablePreflight });
+        stopNatureScheduler = startNatureRuntimeScheduler({ ...options.natureScheduler, christmasOpensAt, weatherUpgrade: options.weatherUpgrade, weatherEnablePreflight });
         unbindP3NatureDayGate = bindP3NatureDayGate(readNatureWorld);
         stopP3Scheduler = startRegisteredP3Scheduler(lingyeWorldDatabase,
             { beforeAdvance: at => stopNatureScheduler.whenCurrent(at) });
     } else {
         stopP3Scheduler = startRegisteredP3Scheduler(lingyeWorldDatabase);
-        stopNatureScheduler = startNatureRuntimeScheduler();
+        stopNatureScheduler = startNatureRuntimeScheduler({ christmasOpensAt });
     }
     const stopConstableInterviewScheduler = startConstableInterviewScheduler(lingyeWorldDatabase, lingyeWorldBackend);
     ranchRaidScheduler = startRanchRaidScheduler();
@@ -1444,6 +1480,8 @@ export function startServer(port, host = "127.0.0.1", options = {}) {
             const deferLingyeBalanceSync = path === "internal/doorbell/lingye-actions/execute";
             if (!deferFarmActionBalanceSync && !deferLingyeBalanceSync)
                 withWorldCommitContext({ balanceAuthority: "ledger", actor: "system" }, syncLedgerProjection);
+            if (path === "internal/doorbell/christmas/human" || path === "internal/doorbell/christmas/ai")
+                return await handleChristmas(req, res, method, parts[3]);
             if (await handleDoorbellInternal(req, res, parts, method))
                 return;
             const now = Date.now();
@@ -1667,8 +1705,14 @@ export function startServer(port, host = "127.0.0.1", options = {}) {
             reply(res, false, "农场后台出了点岔子，稍后再试。");
         }
     }));
+    function checkChristmasEnd(now) {
+        try { settleChristmas(now); }
+        catch (error) { console.error("[christmas] settlement failed",error); }
+    }
+    checkChristmasEnd(Date.now());
     const cleanupTimer = setInterval(() => {
         const now = Date.now();
+        checkChristmasEnd(now);
         sweepGuard(now);
         sweepNonces(now);
         legacyAgent.sweepFlashes(now);

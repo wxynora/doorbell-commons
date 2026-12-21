@@ -2,6 +2,7 @@
 // 本模块只持有世界事实。作物、牧场、钓鱼、病例与职业的真实结算由各自权威入口接线。
 import { createHash, randomBytes } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
+import { eventEnd } from "./christmas/calendar.js";
 import { seasons } from "./content.js";
 import { normalizeForecastPolicy, selectForecastCondition } from "./domain/nature/forecast-policy.js";
 
@@ -100,14 +101,45 @@ function seasonIndexForDay(activationDay, dayIndex) {
     return Math.floor(elapsed / ECO_SEASON_DAYS) % seasons.length;
 }
 
+function christmasWindow(world, opensAt) {
+    if (!Number.isSafeInteger(opensAt) || eventEnd(opensAt) <= opensAt)
+        throw new NatureContractError("invalid_nature_state", "invalid Christmas window");
+    return { opensAt, start: Math.max(world.activationDay, beijingDayIndex(opensAt)), end: beijingDayIndex(eventEnd(opensAt)) };
+}
+
+// Bind once to the authority. Rebuild only the affected tail of already published forecasts.
+export function beginChristmasWeather(world, opensAt, now) {
+    if (opensAt == null || now < opensAt || world.christmas || eventEnd(opensAt) <= opensAt) return;
+    const window = christmasWindow(world, opensAt);
+    if (window.start >= window.end || world.lastAdvancedDay >= window.end) return;
+    world.christmas = window;
+    const plan = world.weatherPlan;
+    for (let i = 0; i < plan.length; i++) {
+        if (plan[i].dayIndex >= window.start)
+            plan[i] = plannedWeatherForDay(world, plan[i].dayIndex);
+    }
+}
+
+function ordinaryDay(world, dayIndex) {
+    const pause = world.christmas;
+    return pause && dayIndex >= pause.end ? dayIndex - (pause.end - pause.start) : dayIndex;
+}
+
 export function ecologicalSeasonForDay(world, dayIndex) {
     if (world?.status !== "active")
         return null;
-    const index = seasonIndexForDay(world.activationDay, dayIndex);
+    const pause = world.christmas;
+    if (pause && dayIndex >= pause.start && dayIndex < pause.end) {
+        const day = dayIndex - pause.start + 1;
+        return { id: "winter", name: seasons[3].name, index: 3, day, cycleDay: 3 * ECO_SEASON_DAYS + day,
+            startsOnDay: pause.start, endsOnDay: pause.end - 1, definition: seasons[3] };
+    }
+    const calendarDay = ordinaryDay(world, dayIndex);
+    const index = seasonIndexForDay(world.activationDay, calendarDay);
     if (index === null)
         return null;
     const season = seasons[index];
-    const elapsed = dayIndex - world.activationDay;
+    const elapsed = calendarDay - world.activationDay;
     return {
         id: ["spring", "summer", "autumn", "winter"][index] ?? `season_${index}`,
         name: season.name,
@@ -148,18 +180,21 @@ export function plannedWeatherForDay(world, dayIndex) {
     const season = ecologicalSeasonForDay(world, dayIndex);
     if (!season)
         return null;
+    const calendarDay = ordinaryDay(world, dayIndex);
     const revision = world.weatherRevisions?.find((entry) => entry.dayIndex === dayIndex);
-    let condition = revision?.condition;
-    if (!condition && world.weatherGeneration && dayIndex >= world.weatherGeneration.startDay &&
+    const pause = world.christmas;
+    let condition = pause && dayIndex >= pause.start && dayIndex < pause.end ? "light_snow" : revision?.condition;
+    if (!condition && world.weatherGeneration && calendarDay >= world.weatherGeneration.startDay &&
         world.weatherGeneration.policy.seasonWeights[season.id]) {
         const needsPrevious = world.weatherGeneration.policy.transitions.some(rule => rule.seasons.includes(season.id));
+        const previousDay = dayIndex === pause?.end ? pause.start - 1 : dayIndex - 1;
         const previous = needsPrevious
-            ? world.weatherPlan?.find(entry => entry.dayIndex === dayIndex - 1) ?? plannedWeatherForDay(world, dayIndex - 1)
+            ? world.weatherPlan?.find(entry => entry.dayIndex === previousDay) ?? plannedWeatherForDay(world, previousDay)
             : null;
         condition = selectForecastCondition(world.weatherGeneration.policy, WEATHER_CONDITIONS,
-            world.seed, dayIndex, season.id, previous?.condition ?? null);
+            world.seed, calendarDay, season.id, previous?.condition ?? null);
     }
-    condition ??= weightedWeather(world.seed, dayIndex, season.name);
+    condition ??= weightedWeather(world.seed, calendarDay, season.name);
     return {
         dayIndex,
         season: season.name,
@@ -289,6 +324,11 @@ export function normalizeNatureWorld(raw) {
         : assertDay(raw.lastAdvancedDay, "lastAdvancedDay");
     if (world.lastAdvancedDay < world.activationDay - 1)
         throw new NatureContractError("invalid_nature_state", "lastAdvancedDay cannot precede nature activation");
+    if (raw.christmas !== undefined) {
+        world.christmas = christmasWindow(world, raw.christmas?.opensAt);
+        if (!isDeepStrictEqual(world.christmas, raw.christmas) || world.christmas.start >= world.christmas.end)
+            throw new NatureContractError("invalid_nature_state", "inconsistent Christmas window");
+    }
     if (raw.weatherRevisions !== undefined) {
         if (!Array.isArray(raw.weatherRevisions))
             throw new NatureContractError("invalid_nature_state", "weather revisions must be an array");
