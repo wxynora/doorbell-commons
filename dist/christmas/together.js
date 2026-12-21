@@ -52,7 +52,12 @@ export function createChristmasTogether(db,config){
   let service;
   const active=now=>config && now>=config.opensAt && now<eventEnd(config.opensAt);
   return {
-    reminder:now=>reminder(config?.opensAt,now),
+    reminder(now){
+      if(!active(now))return "";
+      const entry='🎄 铃野圣诞集市《每一盏灯都有来处》已开放。使用 doorbell({"op":"farm.together.choose","args":{"option":"圣诞"}}) 进入。';
+      const closing=reminder(config.opensAt,now);
+      return closing?entry+"\n"+closing:entry;
+    },
     entry(now){return active(now)?"圣诞 · 雪夜礼物铺｜圣诞":""},
     choose(farmId,option,now){
       const ended=config && now>=eventEnd(config.opensAt);
