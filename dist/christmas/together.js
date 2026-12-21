@@ -18,6 +18,7 @@ function catalog(eventGold){
 }
 const rewards=new Map([["松枝","fir"],["缎带","ribbon"],["灯串","lights"]]);
 const errors={
+  district_complete:"全区共建和圣诞时刻都已完成啦。",
   invalid_neighbor:"请选择其他有效邻居。",
   already_owned:"对方已有这件家具。",
   event_gold_insufficient:"活动金币不足。",
@@ -34,6 +35,13 @@ function progress({revenue,target}){
 function guestLine(guest){
   return guest ? guest.name+"｜"+guest.want : errors.stall_closed;
 }
+function contribution({wallet,progress,goalTotal,moment}){
+  return [
+    "自家材料｜"+[...rewards].map(([name,id])=>name+" ×"+wallet[id]).join(" · "),
+    "全区共建 "+progress+"/"+goalTotal+"｜圣诞时刻 "+moment.progress+"/"+moment.goal,
+    moment.progress>=moment.goal?errors.district_complete:"提交材料 圣诞:提交:材料名+数量，例如 圣诞:提交:松枝+3",
+  ].join("\n");
+}
 function receipt(view,day){
 
   return [
@@ -47,6 +55,7 @@ function receipt(view,day){
       "包装 c1 红带 · c2 棉纸 · c3 礼盒",
       "侧饰（可选）"+decorations.map((name,i)=>"d"+(i+1)+"/e"+(i+1)+" "+name).join(" · ")]:[]),
     "自购 "+buyFormat+"｜送礼 圣诞:送礼",
+    contribution(view),
   ].join("\n");
 }
 const reply=(text,ok=true)=>({status:ok?200:400,json:{ok,text}});
@@ -81,6 +90,20 @@ export function createChristmasTogether(db,config){
         const run=(op,args={})=>service.executeTogether({farmId,op,args},now);
         if(option==="圣诞")return reply(receipt(run("view"),1+eventDay(config.opensAt,now)));
         if(option==="圣诞:送礼")return reply(catalog(run("catalog").eventGold));
+        if(option.startsWith("圣诞:提交")){
+          const match=/^圣诞:提交:([^+]+)\+(\d+)$/.exec(option);
+          const name=match?.[1], material=rewards.get(name), count=Number(match?.[2]);
+          if(!material || !Number.isSafeInteger(count) || count<1)
+            return reply("请按 圣诞:提交:材料名+数量 提交，材料可选松枝、缎带、灯串，数量填正整数。",false);
+          try{
+            const result=run("donate",{material,count});
+            return reply("已提交"+name+" ×"+result.accepted+"。\n"+contribution(result));
+          }catch(error){
+            if(error instanceof ChristmasError && error.code==="nothing_accepted")
+              return reply("自家没有可提交的"+name+"。",false);
+            throw error;
+          }
+        }
         if(option.startsWith("圣诞:买")){
           const name=/^圣诞:买:(.+)$/s.exec(option)?.[1];
           if(!productIds.has(name))return reply("请按 "+buyFormat+" 购买。",false);

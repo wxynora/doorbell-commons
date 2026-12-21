@@ -52,7 +52,7 @@ export function createChristmasService(db,{opensAt,needs,eligible=()=>false,ledg
   function execute({farmId:farm,side,op,args,requestId},now=Date.now(),together=false) {
     check(text(farm) && ["human","ai"].includes(side) && text(op) && Number.isSafeInteger(now));
     const read=["notice","view","district","postcard","catalog"].includes(op);
-    check(together ? ["view","sell","catalog","gift","openGift","buy"].includes(op)
+    check(together ? ["view","sell","catalog","gift","openGift","buy","donate"].includes(op)
       : (side==="human" && !["catalog","gift","openGift"].includes(op)) || op==="district","invalid_action");
     // Only caller-provided keys can be replayed. A plain Together choice has no retry key.
     const keyed=requestId!==undefined;
@@ -77,7 +77,7 @@ export function createChristmasService(db,{opensAt,needs,eligible=()=>false,ledg
       if(together && op==="catalog") {
         result={eventGold:balance(db,farm)};
       } else if(together && op==="view") {
-        result=overview(db,farm,day);
+        result={...overview(db,farm,day),wallet:wallet(db,farm),...district(db,thresholds)};
       } else if(together && op==="sell") {
         result=sell(ctx,day,args);
         if(result.revenue>=result.target && result.revenue-result.price<result.target) diary.record(farm,"sale",now,grants);
@@ -111,7 +111,9 @@ export function createChristmasService(db,{opensAt,needs,eligible=()=>false,ledg
         check(materials.includes(material)&&Number.isSafeInteger(count)&&count>0);
         const {progress,goalTotal,moment}=district(db,thresholds);
         const remaining=progress<goalTotal?goalTotal-progress:moment.goal-moment.progress;
-        const accepted=Math.min(wallet(db,farm)[material],count,remaining);
+        if(together)check(remaining>0,"district_complete",409);
+        const stock=wallet(db,farm);
+        const accepted=Math.min(stock[material],count,remaining);
         check(accepted>0,"nothing_accepted",409);
         db.prepare("UPDATE christmas_wallet SET amount=amount-? WHERE farm=? AND material=?").run(accepted,farm,material);
         db.prepare(`INSERT INTO christmas_progress VALUES('district',?,?)
@@ -119,6 +121,11 @@ export function createChristmasService(db,{opensAt,needs,eligible=()=>false,ledg
         if(progress===goalTotal && accepted===remaining)
           publishMoment=stageMoment(db,now,homes,readFarm,stageMomentRewards);
         result={accepted};
+        if(together){
+          stock[material]-=accepted;
+          if(progress===goalTotal)moment.progress+=accepted;
+          Object.assign(result,{wallet:stock,progress:Math.min(progress+accepted,goalTotal),goalTotal,moment});
+        }
       } else {
         check(game && Object.hasOwn(game,op)&&op!=="state","invalid_action");
         result=game[op](args);
