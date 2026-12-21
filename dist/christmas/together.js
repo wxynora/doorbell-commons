@@ -10,10 +10,11 @@ const products={wreath:"双铃门环",stocking:"壁挂暖袜",lamp:"星光提灯
   bell_tomato:"铃铛番茄种子",star_berry:"星灯浆果种子"};
 const productIds=new Map(Object.entries(products).map(([id,name])=>[name,id]));
 const giftFormat="圣诞:送:门牌号+商品名+包装+卡片";
+const buyFormat="圣诞:买:商品名";
 function catalog(eventGold){
   const list=Object.entries(products).map(([id,name])=>name+" "+prices[id]);
   return ["活动金币 "+eventGold,list.slice(0,5).join(" · "),list.slice(5).join(" · "),
-    "包装 "+wraps.join(" · "),giftFormat].join("\n");
+    "包装 "+wraps.join(" · "),"自购 "+buyFormat,giftFormat].join("\n");
 }
 const rewards=new Map([["松枝","fir"],["缎带","ribbon"],["灯串","lights"]]);
 const errors={
@@ -44,7 +45,7 @@ function receipt(view,day){
     "主件 b1 铜铃 · b2 灯珠 · b3 刺绣贴",
     "包装 c1 红带 · c2 棉纸 · c3 礼盒",
     "侧饰（可选）"+decorations.map((name,i)=>"d"+(i+1)+"/e"+(i+1)+" "+name).join(" · "),
-    "送礼 圣诞:送礼｜收礼 圣诞:收礼",
+    "自购 "+buyFormat+"｜送礼 圣诞:送礼｜收礼 圣诞:收礼",
   ].join("\n");
 }
 const reply=(text,ok=true)=>({status:ok?200:400,json:{ok,text}});
@@ -75,6 +76,17 @@ export function createChristmasTogether(db,config){
           if(!gift)return reply("暂无待收礼物。");
           return reply("来自"+gift.sender+" · "+products[gift.item]+" · "+gift.wrapping+
             (gift.card?"\n卡片｜"+gift.card:""));
+        }
+        if(option.startsWith("圣诞:买")){
+          const name=/^圣诞:买:(.+)$/s.exec(option)?.[1];
+          if(!productIds.has(name))return reply("请按 "+buyFormat+" 购买。",false);
+          try{
+            const bought=run("buy",{item:productIds.get(name)});
+            return reply("已买下 "+name+" · 活动金币 −"+bought.eventGoldSpent);
+          }catch(error){
+            if(error instanceof ChristmasError && error.code==="already_owned")return reply("自家已有这件家具。",false);
+            throw error;
+          }
         }
         if(option.startsWith("圣诞:送")){
           const match=/^圣诞:送:([^+]+)\+([^+]+)\+([^+]+)\+(.*)$/s.exec(option);

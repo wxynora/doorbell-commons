@@ -5,6 +5,7 @@ import {reminder} from "./settlement.js";
 import {diaryStore} from "./calendar.js";
 
 import {isDeepStrictEqual} from "node:util";
+import {randomUUID} from "node:crypto";
 import {installChristmas} from "./schema.js";
 import {check,empty,fields,materials,projects,text} from "./rules.js";
 
@@ -48,7 +49,7 @@ export function createChristmasService(db,{opensAt,needs,eligible=()=>false,ledg
   function execute({farmId:farm,side,op,args,requestId},now=Date.now(),together=false) {
     check(text(farm) && ["human","ai"].includes(side) && text(op) && Number.isSafeInteger(now));
     const read=["notice","view","district","postcard","catalog"].includes(op);
-    check(together ? ["view","sell","catalog","gift","openGift"].includes(op)
+    check(together ? ["view","sell","catalog","gift","openGift","buy"].includes(op)
       : (side==="human" && !["catalog","gift","openGift"].includes(op)) || op==="district","invalid_action");
     // Only caller-provided keys can be replayed. A plain Together choice has no retry key.
     const keyed=requestId!==undefined;
@@ -77,8 +78,10 @@ export function createChristmasService(db,{opensAt,needs,eligible=()=>false,ledg
       } else if(together && op==="sell") {
         result=sell(ctx,day,args);
         if(result.revenue>=result.target && result.revenue-result.price<result.target) diary.record(farm,"sale",now,grants);
-      } else if(side==="human" && op==="buy") {
-        result=buy(ctx,args,requestId,ledger);
+      } else if(op==="buy") {
+        // Together buys only event-gold shop items; materials stay on the human Lingye-gold shop.
+        check(!together || !materials.includes(args?.item));
+        result=buy(ctx,args,requestId??randomUUID(),ledger);
         if(result.eventGoldSpent) grants.push(result.item);
       } else if(side==="human" && op==="notice") {
         fields(args);
