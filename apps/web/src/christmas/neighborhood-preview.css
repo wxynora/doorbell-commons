@@ -1,0 +1,146 @@
+/* 400 × 800 logical scene. Each plate occupies a third of the artwork. */
+.district{
+ --market:url("./shop-art/market-scenes.webp");
+ position:relative;isolation:isolate;overflow:hidden;display:grid;place-items:start center;
+ background:#1d1726;color:#fff3d2;font:14px var(--ui);text-align:center
+}
+.district:before{content:"";position:absolute;inset:-45px;background:var(--market) center/cover;filter:blur(19px) saturate(1.2);z-index:-1}
+.district-scene{position:relative;width:400px;height:800px;background:var(--market) right/300% 100%;isolation:isolate}
+.district-scene::after{
+ content:"";position:absolute;inset:0;background:inherit;transform-origin:50% 90%;
+ transform:scaleY(calc(1 + var(--extra) / 80px));clip-path:inset(90% 0 0);pointer-events:none;z-index:-1
+}
+.district button{background:none;border:0;color:inherit;font:inherit;padding:0;min-height:36px}
+.district button:enabled:active{translate:0 1px}
+.district button:focus-visible{outline:2px solid #ffa72c}
+.district :is(h1,h2,p){margin:0}
+.district-header,.village-name,.district-nav,.market-tabs button,.district-materials,.quantity,.give{
+ display:flex;align-items:center;justify-content:center
+}
+.district-header{position:absolute;inset:0 0 auto;height:58px;justify-content:space-between;padding:0 13px;background:#20154759;z-index:2;text-shadow:0 1px 5px #15080d}
+.village-name{gap:7px}
+.village-name img{width:27px}
+.village-name h1{font:600 19px var(--display)}
+.village-name small{opacity:.85}
+.district-nav{gap:2px}
+.district-nav button{display:grid;place-items:center;width:39px;height:40px;color:var(--festive-cream)}
+.district-nav button svg{display:block;filter:drop-shadow(0 1px 3px #170b22)}
+.district-nav button:last-child{margin-left:6px;position:relative}
+.district-nav button:last-child::before{content:"";position:absolute;left:-4px;height:16px;width:1px;background:#ffdaa266}
+.district-map{position:absolute;top:55px;width:400px;height:281.25px;background:#202353}
+.streets{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.street-layer{pointer-events:none}
+.market-tabs{position:absolute;bottom:56px;right:18px;display:flex;gap:8px}
+.market-tabs button[aria-pressed=true]{display:none}
+.market-tabs img{width:26px;margin-right:5px}
+.market-tabs button{height:40px;min-width:96px;padding:0 10px;font:600 15px var(--display);background:#7b1d25;text-shadow:0 1px 3px #290d11;color:var(--festive-cream)}
+.district-build{position:absolute;top:443px;left:48px;right:48px;color:#60321d}
+.district-build h2{position:absolute;top:-53px;left:0;right:0;color:#ffedb9;text-shadow:0 2px 2px #621a10;font:600 17px/42px var(--display);letter-spacing:3px}
+.district-heading{display:flex;align-items:center;justify-content:space-between;font:600 15px var(--display)}
+.district-heading span{font:600 14px var(--ui)}
+.district-build [role=progressbar]{height:14px;border-radius:12px;margin:9px 0 11px;background:#79412c;box-shadow:inset 0 2px 3px #39170880,0 1px 2px #fff3ba;border:1px solid #ca8c46;overflow:hidden}
+.district-build [role=progressbar] i{display:block;height:100%;border-radius:inherit;background:#ffbf24;transition:width .5s}
+.district-materials{gap:16px}
+.offering{width:84px;display:grid;justify-items:center;gap:4px;border-radius:16px}
+.district .offering{padding:7px 0;font:600 13px var(--display)}
+.offering img{width:56px;height:52px;object-fit:contain}
+.offering[aria-pressed=true]{background:#ffe7a8;color:#912323}
+.offering[aria-pressed=true] span{position:relative}
+.offering[aria-pressed=true] span:after{content:"";position:absolute;top:100%;height:2px;left:0;right:0;background:#b51e31}
+.offering b{font:600 14px var(--ui)}
+.give{margin-top:12px;gap:14px}
+.quantity{gap:2px;border-bottom:1px solid #99552b60}
+.quantity button{width:36px;display:grid;place-items:center}
+.quantity input{width:30px;text-align:center;background:none;color:inherit;border:0;appearance:textfield;font:600 16px var(--figures)}
+.quantity input::-webkit-inner-spin-button{appearance:none}
+.give button[data-contribute]{width:162px;height:46px}
+.give button:disabled{opacity:.8}
+.district-notice,.district-loading{position:absolute;bottom:10px;left:15px;right:15px;text-shadow:0 1px 4px #281619;font:13px/1.45 var(--ui)}
+.district-notice:empty{display:none}
+.district-notice:not(:empty){padding:6px;background:#27132de0}
+/* The name, goods and blank tickets are part of a single 400 × 800 shop painting. */
+.district[data-store=true]{--market:url("./shop-art/christmas-cabinet.webp")}
+.district[data-store=true]:before{
+ background:#101b49 url("./shop-art/storefront.webp") center 15% / cover no-repeat;
+ filter:blur(15px)
+}
+.district[data-store=true] .district-scene{
+ --headroom:calc(var(--extra) * .62);
+ margin-top:var(--headroom);
+ background:var(--market) center/100% 100% no-repeat;
+ box-shadow:0 0 45px #13082b8c
+}
+/* Extend the empty sky and the snowbank only, never the tickets or hit targets. */
+.district[data-store=true] .district-scene::before{
+ content:"";position:absolute;bottom:100%;height:var(--headroom);width:100%;left:0;
+ background:var(--market) center top/max(100%,calc(var(--headroom) * 14)) auto no-repeat #101c46;
+ transform:scaleY(-1);pointer-events:none
+}
+.district[data-store=true] .district-scene::after{
+ transform-origin:50% 95%;transform:scaleY(calc(1 + (var(--extra) - var(--headroom)) / 40px));
+ clip-path:inset(95% 0 0)
+}
+.district[data-store=true] .district-header{
+ top:calc(-1 * var(--headroom));height:42px;padding:0 9px 0 15px;background:none;pointer-events:none
+}
+.district[data-store=true] .district-header button{pointer-events:auto}
+.shop-balances{display:flex;align-items:center;gap:12px;max-width:186px}
+.shop-balances:has([data-large=true]) button{font-size:13px}
+.shop-balances button{
+ display:inline-flex;align-items:center;gap:5px;color:#fff3cd;font:600 16px/1 var(--figures);
+ font-variant-numeric:lining-nums tabular-nums;text-shadow:0 1px 3px #141337;min-width:42px
+}
+.shop-balances button svg{width:18px;height:18px;color:#ffcf5c;filter:drop-shadow(0 1px 2px #491e20)}
+.shop-balances p{
+ position:absolute;top:45px;left:14px;width:225px;padding:10px 14px;background:#152157;color:#fff1ca;
+ border-radius:4px 12px 12px 12px;box-shadow:0 4px 12px #090c3080;text-align:left;font:13px/1.6 var(--ui)
+}
+.district[data-store=true] .district-nav{gap:0}
+.district[data-store=true] .district-nav button{width:36px}
+.district[data-store=true] .market-tabs{top:calc(1px - var(--headroom));bottom:auto;right:159px}
+.district[data-store=true]:not(:has(.district-nav button:nth-child(4))) .market-tabs{right:123px}
+.district[data-store=true] .market-tabs button{
+ min-width:36px;width:36px;padding:0;background:none;box-shadow:none;
+ filter:drop-shadow(0 1px 3px #170b22)
+}
+.winter-market button{position:absolute;display:block;touch-action:manipulation}
+.winter-market button:focus-visible{border-radius:12px;outline:2px solid #fff9be}
+.ticket{
+ position:absolute;bottom:3px;left:0;right:0;height:20px;display:flex;align-items:center;
+ justify-content:center;gap:3px;color:#592713;font:700 14px/1 "Avenir Next",system-ui,sans-serif;
+ font-variant-numeric:lining-nums tabular-nums;text-shadow:0 1px #fff7d9
+}
+.ticket svg{color:#bd651a;flex:none;filter:drop-shadow(0 1px #fff9cf)}
+.winter-market button[data-owned=true] .ticket{font:600 12px/1 var(--ui);color:#11573a}
+.winter-market button[data-owned=true] .ticket svg{color:inherit}
+.winter-market button small{
+ position:absolute;top:12px;right:16px;padding:3px 7px;border-radius:9px;
+ color:#ffedbd;background:#9f1126;box-shadow:0 2px 4px #4d110960;font:600 12px var(--figures)
+}
+.district[data-store=true] .district-notice:not(:empty){
+ bottom:50px;left:50%;right:auto;transform:translateX(-50%);width:max-content;max-width:310px;
+ background:#123e36;color:#fff2cd;border:1px solid #ffda8a;box-shadow:0 3px 6px #5a140e80;
+ border-radius:13px;padding:7px 15px;font:600 14px/1.35 var(--ui);pointer-events:none
+}
+.purchase-glints{position:absolute;inset:8% 6% 20%;color:#fffacc;pointer-events:none}
+.purchase-glints svg{position:absolute;filter:drop-shadow(0 0 3px #ffad20)}
+.purchase-glints svg:nth-child(1){left:2%;top:54%}
+.purchase-glints svg:nth-child(2){left:14%;top:9%}
+.purchase-glints svg:nth-child(3){left:53%;top:0}
+.purchase-glints svg:nth-child(4){right:12%;top:25%}
+.purchase-glints svg:nth-child(5){right:2%;top:65%}
+.district[data-store=true] .district-notice[data-purchase=true]{animation:shop-receipt 2s both}
+.purchase-glints{animation:shop-twinkle .78s both}
+@keyframes shop-receipt{0%,100%{opacity:0}12%,84%{opacity:1}}
+@keyframes shop-twinkle{
+ 0%{opacity:0;transform:scale(.6) translateY(12px)}
+ 30%{opacity:1;transform:scale(1)}
+ 100%{opacity:0;transform:scale(1.16) translateY(-14px)}
+}
+@media (prefers-reduced-motion:no-preference){
+ .winter-market button:enabled:hover .ticket{color:#9b2116}
+ .winter-market button:enabled:active .ticket{transform:scale(.92)}
+}
+@media (prefers-reduced-motion:reduce){.purchase-glints{animation-name:shop-receipt}}
+.district-build [role=progressbar] i{box-shadow:inset 0 2px #fff6aa,inset 0 -2px #e58212}
+.market-tabs button{border-radius:12px 4px;box-shadow:inset 0 0 0 1px #efad58,0 2px #571522}

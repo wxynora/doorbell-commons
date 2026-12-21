@@ -148,6 +148,11 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+function isChristmasOption(option: unknown): boolean {
+  return typeof option === "string" &&
+    (option === "圣诞" || option.startsWith("圣诞:") || /^a\d+\+/.test(option));
+}
+
 function isHalloweenCandyEatOption(option: unknown): option is string {
   return typeof option === "string" && /^万圣节:eat:[^:]+:/u.test(option);
 }
@@ -173,7 +178,7 @@ function isHalloweenCandyEatCall(params: unknown): boolean {
   const parsed = registered.operation.argsSchema.safeParse(call.args);
   if (!parsed.success || !isPlainObject(parsed.data)) return false;
   return call.op === "farm.together.choose" && parsed.data.action !== "chat" &&
-    isHalloweenCandyEatOption(parsed.data.option);
+    (isHalloweenCandyEatOption(parsed.data.option) || isChristmasOption(parsed.data.option));
 }
 
 function jsonRpcSuccess(id: JsonRpcId, result: unknown): JsonRpcSuccess {
@@ -1004,6 +1009,7 @@ export class DoorbellMcpRuntime {
     const operation = registered.operation;
     const { detail, businessArgs } = stripDetail(parsed.data);
     const plan = operation.adapt(businessArgs);
+    const christmasChoice = op === "farm.together.choose" && businessArgs.action !== "chat" && isChristmasOption(businessArgs.option);
     const weatherOption = (op === "farm.visit" || op === "farm.status") &&
       typeof businessArgs.option === "string";
     if (plan.kind === "help") {
@@ -1016,7 +1022,7 @@ export class DoorbellMcpRuntime {
 
     try {
       if (
-        this.#togetherActivity &&
+        this.#togetherActivity && !christmasChoice &&
         (op === "farm.together.view" || op === "farm.together.choose") &&
         !(op === "farm.together.choose" && isHalloweenCandyEatOption(businessArgs.option))
       ) {
@@ -1040,7 +1046,7 @@ export class DoorbellMcpRuntime {
       }
       if (op === "farm.together.choose" && businessArgs.action === "chat")
         return doorbellToolError("INTERNAL_ERROR", { op });
-      if (!weatherOption) await this.#momentsProgression?.sync(context.residentId);
+      if (!weatherOption && !christmasChoice) await this.#momentsProgression?.sync(context.residentId);
       const result = await this.#farmActions.execute({
         farmDoorplate: context.farmDoorplate,
         farmHumanKey: context.farmHumanKey,
@@ -1050,6 +1056,7 @@ export class DoorbellMcpRuntime {
         detail,
       });
       if (!weatherOption) recordResidentFarmAction(this.#database.residentSocialStore, context.residentId, op, result.ok, this.#now());
+      if (christmasChoice) return { content: textContent(result.text), isError: false };
       let text = result.text;
       const halloweenCandyEat = op === "farm.together.choose" &&
         isHalloweenCandyEatOption(businessArgs.option);

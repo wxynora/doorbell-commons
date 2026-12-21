@@ -59,6 +59,8 @@ export const FARM_CROP_CATALOG = [
   { id: "brussels_sprout", name: "抱子甘蓝", category: "common", rarity: "SR" },
   { id: "turnip", name: "芜菁", category: "common", rarity: "N" },
   { id: "leek", name: "韭葱", category: "common", rarity: "N" },
+  { id: "bell_tomato", name: "铃铛番茄", category: "limited", rarity: "R" },
+  { id: "star_berry", name: "星灯浆果", category: "limited", rarity: "R" },
   { id: "winter_wheat", name: "冬小麦", category: "common", rarity: "R" },
   { id: "endive", name: "苦苣", category: "common", rarity: "R" },
   { id: "daikon", name: "白萝卜", category: "common", rarity: "R" },

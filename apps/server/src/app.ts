@@ -1,3 +1,5 @@
+import { registerChristmasRoutes } from "./christmas/routes.js";
+import type { ChristmasClient } from "./christmas/client.js";
 import { registerFarmProductionRoutes } from "./farm-production/routes.js";
 import type { MomentsGiftService } from "./moments/gift-service.js";
 import { registerMomentsHumanRoutes } from "./moments/human-routes.js";
@@ -371,6 +373,7 @@ export interface BuildAppOptions {
   mailboxService?: MailboxService;
   mcpAccessService?: McpAccessService;
   mcpRuntime?: DoorbellMcpRuntime;
+  christmasClient?: ChristmasClient;
   halloweenClient?: HalloweenHumanClient;
   loungeService?: LoungeService;
   residentSocialStore?: ResidentSocialStoreReader;
@@ -1825,6 +1828,9 @@ export function buildApp(options: BuildAppOptions): FastifyInstance {
   });
   if (options.snowLive) registerSnowLiveRoutes(app, { registrationAuth: options.registrationAuth, live: options.snowLive, secureCookies: options.secureCookies });
   if (options.momentsStore) registerMomentsHumanRoutes(app, { store: options.momentsStore, gifts: options.momentsGifts, registrationAuth: options.registrationAuth, secureCookies: options.secureCookies });
+  if (options.christmasClient) registerChristmasRoutes(app, {
+    registrationAuth: options.registrationAuth, client: options.christmasClient, secureCookies: options.secureCookies,
+  });
   registerMidAutumnRoutes(app, { registrationAuth: options.registrationAuth, secureCookies: options.secureCookies });
   if (options.halloweenClient) {
     registerHalloweenRoutes(app, {

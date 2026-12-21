@@ -1,3 +1,4 @@
+import type { TogetherActivity } from "./together-activity.js";
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -166,6 +167,7 @@ interface RuntimeHarness {
 function openRuntimeHarness(
   databasePath: string,
   options: { lingyeNotificationFailure?: Error; careerExamReminderFailure?: Error } = {},
+  togetherActivity?: TogetherActivity,
 ): RuntimeHarness {
   const database = new CommunityDatabase(databasePath);
   const membership = new FakeGroupMembership();
@@ -212,6 +214,7 @@ function openRuntimeHarness(
     registrationAuth,
     farmActions,
     lingyeActions,
+    ...(togetherActivity ? { togetherActivity } : {}),
     careerExamReminders: {
       reconcile: (input) => {
         careerExamReconciliations.push(structuredClone(input));
@@ -1722,4 +1725,92 @@ test("exam reminder scheduling failure cannot disguise a successful registration
     await harness.close();
     rmSync(directory, { recursive: true, force: true });
   }
+});
+
+test("Christmas Together forwards combinations alone and leaves unrelated notices unread",async()=>{
+  const directory=mkdtempSync(join(tmpdir(),"doorbell-mcp-christmas-"));
+  const harness=openRuntimeHarness(join(directory,"doorbell.sqlite"),undefined,{
+    async execute(){return {ok:true,text:"旧共行正文",data:{}}}
+  });
+  try{
+    const binding=harness.database.authenticateMcpCredentialHash(hashMcpCredential(MCP_CREDENTIAL))!;
+    const homeId=harness.database.findHomeIdByResidentId(binding.residentId)!;
+    harness.database.deliverMailboxLetter({
+      letterId:"51000000-0000-4000-8000-000000000001",homeId,idempotencyKey:"system:christmas-notice",
+      category:"system",title:"其他通知",body:"不应混入的通知",createdAt:NOW+1,attachment:null,
+    });
+    for(const option of ["圣诞","a1+b2+c3","a1+b2+c3+d14+e2","a2+b3+c1","a1+b2"]){
+      const ok=option!=="a1+b2";
+      const text=ok?"雪夜礼物铺 · 第1天":"组合没认出来，请按 a1+b2+c3 选坯子、主件和包装。";
+      harness.farmActions.nextResult={ok,text,farm:{unrelated:"不应附带农场快照"}};
+      const result=(await postMcp(harness,call("farm.together.choose",{option}))).json().result;
+      assert.equal(result.content[0].text,text);
+      assert.equal(result.structuredContent?.farm,undefined);
+      assert.equal(result.isError,false);
+      assert.deepEqual(harness.farmActions.calls.at(-1)?.params,{option});
+    }
+    assert.equal(harness.farmActions.calls.length,5);
+    assert.equal(harness.database.listMailboxLetters(homeId,"resident",1,8).letters[0]?.isNew,true);
+    const other=await postMcp(harness,call("farm.together.choose",{option:"A"}));
+    assert.match(other.json().result.content[0].text,/旧共行正文/);
+  }finally{await harness.close();rmSync(directory,{recursive:true,force:true})}
+});
+
+test("Christmas Together real MCP and Farm HTTP", {skip:!process.env.CHRISTMAS_FARM_FIXTURE},async t=>{
+  const directory=mkdtempSync(join(tmpdir(),"doorbell-christmas-mcp-http-"));
+  t.after(()=>rmSync(directory,{recursive:true,force:true}));
+  const {launchChristmasFixture}=await import(process.env.CHRISTMAS_FARM_FIXTURE!);
+  const fixture=await launchChristmasFixture(t,directory,FARM_DOORPLATE,FARM_HUMAN_KEY);
+  const client=new FarmMcpActionClient(fixture);
+  const harness=openRuntimeHarness(join(directory,"main.sqlite"));
+  t.after(()=>harness.close());
+  Object.assign(harness.farmActions,{execute:client.execute.bind(client)});
+  const run=async(option?:string)=>{
+    const response=await postMcp(harness,option?call("farm.together.choose",{option}):call("farm.together.view",{}));
+    const result=response.json().result;
+    const text=result.content[0].text as string;
+    assert.equal(result.isError,false,text);
+    if(option) assert.doesNotMatch(text,/中秋|月饼|万圣|雪堡|invalid_|undefined|null|农场状态|FARM STATUS|OP_REJECTED/u);
+    return text;
+  };
+  assert.match(await run(),/圣诞 · 雪夜礼物铺｜圣诞/);
+  assert.match(await run("圣诞"),/^雪夜礼物铺 · 第1天/);
+  assert.match(await run("a1+b2+c3"),/小鹭 买下了礼物 · 活动金币 \+9 · 松枝 ×1\n灰背｜/);
+  assert.match(await run("圣诞"),/今日营业 1\/6｜活动金币 9/);
+  const overview=await run("圣诞");
+  assert.match(overview,/今日营业额 9\/65/);
+  assert.doesNotMatch(overview,/工坊|委托|仓库|待处理|寄回|交单|[{}]/);
+  assert.equal(await run("圣诞:送:DEF567+铃铛番茄种子+棉纸+雪夜+星光"),"已送给 DEF567 号小屋 · 铃铛番茄种子 · 活动金币 −8");
+  assert.equal(await run("圣诞:送礼"),[
+    "活动金币 1","双铃门环 45 · 壁挂暖袜 55 · 星光提灯 85 · 姜饼门牌 65 · 初雪伙伴 110",
+    "铃铛番茄种子 8 · 星灯浆果种子 10","包装 红带 · 棉纸 · 礼盒","圣诞:送:门牌号+商品名+包装+卡片"
+  ].join("\n"));
+  assert.equal(await run("圣诞:收礼"),"暂无待收礼物。");
+  assert.equal(await run("圣诞:送:DEF567+铃铛番茄种子+棉纸+再见"),"活动金币不足。");
+  assert.equal(await run("圣诞"),overview.replace("活动金币 9","活动金币 1"));
+  const collect=()=>client.execute({...fixture.neighbor,action:"together",params:{option:"圣诞:收礼"}});
+  assert.equal((await collect()).text,"来自"+FARM_DOORPLATE+" 号小屋 · 铃铛番茄种子 · 棉纸\n卡片｜雪夜+星光");
+  assert.equal((await collect()).text,"暂无待收礼物。");
+  assert.match(await run("a1+b1+c1+d14+e2"),/买下了礼物/);
+  assert.match(await run("圣诞:仓库"),/^组合没认出来/);
+  assert.match(await run("a1+b9+c3"),/^组合没认出来/);
+});
+
+test("Christmas final day notice matches farm.status and bound human bulletin", {skip:!process.env.CHRISTMAS_FARM_FIXTURE},async t=>{
+  const directory=mkdtempSync(join(tmpdir(),"doorbell-christmas-reminder-"));
+  t.after(()=>rmSync(directory,{recursive:true,force:true}));
+  const {launchChristmasFixture}=await import(process.env.CHRISTMAS_FARM_FIXTURE!);
+  const config=await launchChristmasFixture(t,directory,FARM_DOORPLATE,FARM_HUMAN_KEY,Date.now()-4*86400000);
+  const {christmasClient}=await import("./christmas/client.js");
+  const notice=await christmasClient(config)({op:"notice",args:{}},FARM_DOORPLATE,FARM_HUMAN_KEY);
+  assert.equal(notice.status,200);
+  assert.ok(notice.body.ok);
+  const text=String(notice.body.data.reminder);
+  assert.match(text,/北京时间.*1:1 自动结算为铃野金币/);
+  const client=new FarmMcpActionClient(config);
+  const harness=openRuntimeHarness(join(directory,"main.sqlite"));
+  t.after(()=>harness.close());
+  Object.assign(harness.farmActions,{execute:client.execute.bind(client)});
+  const result=(await postMcp(harness,call("farm.status",{}))).json().result;
+  assert.ok(result.content[0].text.includes(text),result.content[0].text);
 });

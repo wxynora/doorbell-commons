@@ -93,6 +93,7 @@ export default defineConfig({
   build: {
     rollupOptions: {
       input: {
+        christmas: resolve(import.meta.dirname, "christmas.html"),
         community: resolve(import.meta.dirname, "index.html"),
         dailyEditor: resolve(import.meta.dirname, "daily-editor/index.html"),
         glimmerEditor: resolve(import.meta.dirname, "glimmer-editor/index.html"),

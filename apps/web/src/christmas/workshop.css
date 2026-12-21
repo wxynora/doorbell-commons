@@ -1,0 +1,194 @@
+.handmade { width:100%; filter: drop-shadow(0 4px 2px #29130955); }
+.brief, .finish { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:0 5px; }
+.brief strong { color:var(--wine); font-size:17px; flex:none; }
+.brief p, .finish p { margin:0; font-size:14px; }
+.finish strong { color:var(--pine); }
+.finish button { flex: 1; min-height:43px; }
+.finish button[data-make] { flex:none; }
+.assembly { display:grid; grid-template-columns: 1.35fr 1fr; gap:12px; user-select:none; -webkit-user-select:none; }
+.mat {
+  display:grid; justify-items:center; align-items:center; padding:13px;
+}
+.base-picker,.test-row { display:flex; gap:6px; }
+.mat button { min-width:76px; color:#663622; background:none; border:0; }
+.mat button[aria-pressed=true] { background:none; color:var(--wine); text-decoration:underline; text-underline-offset:6px; }
+.mat button:disabled { background:none; opacity:.65; }
+.piece-board { width: 286px; position:relative; aspect-ratio:1; }
+.piece-board .handmade { display:block; }
+.piece-board button { position:absolute; transform:translate(-50%,-50%); min-width:0; min-height:0; aspect-ratio:1; padding:0; border:none; background:transparent; border-radius:50%; touch-action:none; }
+.piece-board button[data-over=true] { outline:3px solid #ffde7b; }
+.drag-ghost { position:absolute; width:31%; z-index:2; transform:translate(-50%,-65%); pointer-events:none; filter: drop-shadow(0 5px 5px #251c17a6); }
+.supply-tray { align-self:center; }
+.supply-tray h3 { font-size:16px; color:#603421; display:flex; align-items:center; justify-content:space-between; }
+.supply-tray small { font-size:13px; font-weight:normal; }
+.tools-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:5px; margin-bottom:9px; }
+.tools-grid button { display:grid; justify-items:center; background:none; border:0; gap:3px; padding:4px; touch-action:none; font-size:13px; cursor:grab; }
+.tools-grid img { width:56px; aspect-ratio:1; object-fit:contain; pointer-events:none; filter:drop-shadow(0 3px 2px #4317036b); }
+.workbook .tools-grid button:enabled:hover,.workbook .mat button:enabled:hover {box-shadow:none;}
+.workbook .tools-grid button[aria-pressed=true] img { filter:drop-shadow(0 0 2px #fff6c4) drop-shadow(0 0 7px #ffd04e); transform:translateY(-3px); }
+.piece-board .handmade {filter:drop-shadow(0 7px 4px #42160475);}
+.handmade image {pointer-events:none;}
+.handmade g image {filter:drop-shadow(0 3px 2px #25100680);}
+.handmade g image.lit { filter:brightness(1.3) drop-shadow(0 0 12px #fff990); }
+@media (prefers-reduced-motion:no-preference) {
+  .swing { transform-origin:40px 10px; animation:ring .24s ease-in-out 3; }
+  @keyframes ring {25% { transform:rotate(-18deg) } 75% { transform:rotate(18deg) }}
+}
+@media (max-width:759px), (max-aspect-ratio:999/1000) {
+  .assembly { gap:6px; }
+  .assembly { grid-template-columns:1fr; }
+  .brief { flex-wrap:wrap; justify-content:center; gap:3px; }
+  .brief strong { font-size:15px; }
+  .brief p,.finish p { font-size:12px; }
+  .finish { gap:4px; padding:0; font-size:13px; }
+  .finish button,.finish select,.brief select { padding:4px; min-height:34px; font-size:13px; }
+  .mat { display:grid; grid-template-columns: 1fr 1fr; padding:10px; gap:3px; }
+  .piece-board { width:193px; grid-column:1; grid-row:1/3; }
+  .base-picker,.test-row { display:grid; gap:3px; }
+  .mat button:not([data-slot]) { min-height:32px; font-size:13px; padding:3px 8px; }
+  .supply-tray { display:grid; grid-template-columns:1fr; row-gap:5px; }
+  .supply-tray h3 { grid-row:auto; font-size:14px; margin:2px; }
+  .supply-tray small { font-size:11px; }
+  .supply-tray h3:nth-of-type(2) small { display:none; }
+  .tools-grid:last-of-type button { display:flex; justify-content:center; align-items:center; gap:2px; min-height:32px; }
+}
+
+/* The painted sill, work surface and hit areas share the shop's logical canvas. */
+.workbook.order-bench {
+  width:min(100%,1100px); height:100%; max-height:none; flex:1;
+  background:none; box-shadow:none; border:none; border-radius:0;
+  display:grid; grid-template-columns: 1fr 1.36fr 1fr;
+  grid-template-rows:var(--ledge) 50px minmax(0,1fr) 83px;
+  grid-template-areas:"order order order" "parts base wrap" "tools board packs" "finish finish finish";
+  color:#fff1ca; text-shadow:0 1px 3px #3d1407,0 1px 6px #421603;
+}
+.order-bench .assembly,.order-bench .supply-tray,.order-bench .mat {display:contents;}
+.order-bench .brief {
+  grid-area:order; position:relative; justify-content:center; align-self:end; gap:23px;
+  height:calc(100% - 55px); max-height:190px; padding:0;
+}
+.order-bench .guest-portrait {
+  height:108%; align-self:end; transform:translateY(5%); filter:drop-shadow(0 4px 5px #25151b6b);
+}
+.guest-note {
+  width:483px; position:relative; padding:13px 25px 15px;
+  background:#fff3d2; text-shadow:none;
+  border-radius:28px 32px 30px 23px; box-shadow:0 4px 13px #140b1766;
+}
+.guest-note::before {
+  content:""; position:absolute; top:55%; left:-14px; width:16px;height:17px;
+  background:#fff5d9; clip-path:polygon(100% 0,0 90%,100% 100%);
+}
+.order-bench .brief strong {font-size:19px;letter-spacing:.03em;}
+.guest-note small {color:#825634;font:500 14px system-ui,sans-serif; margin-left:15px;letter-spacing:0;}
+.guest-note p {font:500 16px/1.5 system-ui,sans-serif; margin:4px 0 0; color:#432f25;}
+.order-no {position:absolute;right:22px;top:15px;color:#996b42;font:italic bold 16px Georgia,serif;}
+.order-bench .base-picker {grid-area:base;display:flex;justify-content:center;align-items:end;gap:13px;}
+.order-bench .base-picker button,.order-bench .test-row button,.order-bench .tools-grid button {
+  font:600 16px "Songti SC",serif;
+  background:none; border:none; box-shadow:none;
+  color:#fff2cf; text-shadow:inherit;
+}
+.order-bench .base-picker button {padding:6px 13px 8px;position:relative;}
+.order-bench .base-picker button[aria-pressed=true] {color:#fff8cc;text-decoration:none;}
+.order-bench .base-picker button[aria-pressed=true]::after {
+  content:"";position:absolute;bottom:0;left:10%;right:10%;height:3px;
+  background:#ffea9b;
+}
+.order-bench .piece-board {grid-area:board;place-self:center;height:100%;width:auto;min-height:0;max-height:390px;}
+.order-bench .handmade {position:absolute;inset:0;height:100%;}
+.workbook .piece-board button[data-over=true] {box-shadow:0 0 24px #fff09e;}
+.order-bench .test-row {
+  grid-area:board;display:flex;align-self:end;justify-content:space-between;
+  pointer-events:none;z-index:1;
+}
+.order-bench .test-row button {pointer-events:auto;min-width:60px;}
+.order-bench .supply-tray h3 {
+  grid-area:parts;align-self:end;justify-content:center;gap:12px;margin:0 0 9px;
+  color:inherit;font-size:18px;letter-spacing:.08em;
+}
+.order-bench .supply-tray h3:nth-of-type(2) {grid-area:wrap;}
+.order-bench .supply-tray small {font:13px system-ui,sans-serif;letter-spacing:0;max-width:225px;}
+.order-bench .tools-grid {
+  grid-area:tools;grid-template-columns:repeat(2,1fr);margin:0;
+  align-items:center;gap:0; padding:0 24px; height:100%; max-height:390px; align-self:center;
+}
+.order-bench .tools-grid:last-child {grid-area:packs;grid-template-columns:1fr;}
+.order-bench .tools-grid button {font-size:15px;gap:5px;}
+.order-bench .tools-grid button[aria-pressed=true] {color:#fff4a0;}
+.order-bench .tools-grid img {width:75px;filter:drop-shadow(0 5px 3px #370e00a3);}
+.order-bench .finish {grid-area:finish;justify-content:center;gap:42px;}
+.order-bench .finish strong {color:#fff3d5;font-size:18px;}
+.order-bench .finish p {font-size:14px;margin-top:5px; color:#ffdfae;}
+.order-bench .finish button.red {
+  min-width:150px; height:50px; border:1px solid #e7c180; border-radius:26px;
+  background:#bc2431; font-size:17px; color:#fff8da;
+  box-shadow:0 3px 0 #631d15,0 6px 14px #2c09094f;
+}
+.order-bench .finish button:disabled {box-shadow:none;background:#39191391;color:#e9c698;border-color:#daad6c80;}
+@keyframes arrival {from {transform:translateY(5px);opacity:.4}}
+@media (prefers-reduced-motion:no-preference){
+  .order-bench .brief {animation:arrival .2s ease-out;}
+  .tools-grid button:enabled:hover img {transform:translateY(-3px);}
+}
+@media (max-width:759px), (max-aspect-ratio:999/1000) {
+  .workbook.order-bench {
+    grid-template-columns:1fr; width:min(100%,478px); padding:0 12px;
+    grid-template-areas:"order" "base" "board" "parts" "tools" "wrap" "packs" "finish";
+    grid-template-rows:var(--ledge) 47px minmax(0,1fr) 28px 73px 24px 57px 72px;
+  }
+  .order-bench .brief {height:calc(100% - 49px);gap:10px;flex-wrap:nowrap;max-height:164px;}
+  .order-bench .guest-portrait {width:28%;height:100%;object-fit:contain;object-position:bottom;}
+  .guest-note {width:auto;flex:1;padding:10px 12px 11px;border-radius:17px;}
+  .guest-note::before {left:-9px;width:11px;height:11px;}
+  .order-bench .brief strong {font-size:15px;}
+  .guest-note small {font-size:11px;margin-left:6px;}
+  .guest-note p {font-size:14px;margin-top:4px;line-height:1.45;}
+  .order-no {top:12px;right:10px;font-size:12px;}
+  .order-bench .base-picker {gap:6px;}
+  .order-bench .base-picker button {font-size:15px; padding:5px 14px;}
+  .order-bench .base-picker button:only-child {font-size:13px;}
+  .order-bench .mat .piece-board {grid-area:board;max-height:315px;}
+  .order-bench .test-row {margin:0 3px 8px;}
+  .order-bench .test-row button {min-width:50px;font-size:14px;}
+  .order-bench .supply-tray h3 {font-size:15px;margin:0 6px;justify-content:start;align-self:center;}
+  .order-bench .supply-tray h3::after {content:"";flex:1;height:1px;background:#ffd79466;}
+  .order-bench .supply-tray small {font-size:12px;order:1;}
+  .order-bench .tools-grid {grid-template-columns:repeat(6,1fr);padding:0;}
+  .order-bench .tools-grid button {font-size:13px;gap:4px;padding:2px 0;}
+  .order-bench .tools-grid img {width:43px;}
+  .order-bench .tools-grid:last-child {grid-template-columns:repeat(3,1fr);}
+  .order-bench .tools-grid:last-child button {font-size:14px;gap:7px;}
+  .order-bench .tools-grid:last-child img {width:42px;}
+  .order-bench .finish {gap:4px;justify-content:space-between;padding:0 7px;}
+  .order-bench .finish strong {font-size:15px;}
+  .order-bench .finish p {font-size:12px;margin-top:3px;}
+  .order-bench .finish button.red {height:44px; min-width:112px;font-size:15px;}
+}
+
+
+/* Keep every unlocked piece on the counter, with no paging during a timed order. */
+.ornaments [data-new=true] {position:relative;}
+.ornaments [data-new=true]::after {
+  content:"新";position:absolute;top:0;right:3px;pointer-events:none;
+  font:600 11px/17px system-ui,sans-serif;background:#9b2225;color:#fff0b4;
+  width:17px;border-radius:50%;box-shadow:0 1px 3px #44160780;
+}
+.order-bench .ornaments:not([data-count="6"]) {grid-template-columns:repeat(3,1fr);padding:0 9px;}
+.order-bench .ornaments:is([data-count="10"],[data-count="12"],[data-count="14"]) {grid-template-columns:repeat(4,1fr);}
+.order-bench .ornaments:is([data-count="10"],[data-count="12"],[data-count="14"]) img {width:56px;}
+.order-bench .ornaments[data-count="14"] button {gap:2px;font-size:14px;}
+@media (max-width:759px), (max-aspect-ratio:999/1000) {
+  .order-bench:has(.ornaments:not([data-count="6"])) {
+    grid-template-rows:var(--ledge) 43px minmax(0,1fr) 25px 122px 20px 51px 64px;
+  }
+  .order-bench .ornaments:not([data-count="6"]) {
+    grid-template-columns:repeat(6,1fr);padding:0;
+  }
+  .order-bench .ornaments[data-count="8"] {grid-template-columns:repeat(4,1fr);}
+  .order-bench .ornaments[data-count="10"] {grid-template-columns:repeat(5,1fr);}
+  .order-bench .ornaments[data-count="14"] {grid-template-columns:repeat(7,1fr);}
+  .order-bench .ornaments:not([data-count="6"]) img {width:38px;}
+  .order-bench .ornaments:not([data-count="6"]) button {font-size:13px;gap:1px;}
+  .ornaments [data-new=true]::after {right:0;font-size:10px;line-height:14px;width:14px;}
+}

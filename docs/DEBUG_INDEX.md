@@ -24,6 +24,10 @@
 - 局内行动续接由`together/snow-fort/snow-war-decision-wakes.mjs`管理原battle.runtime中的本人等待／开局／到期／取消，runtime沿原tick持久推进，Together在同连接事务关联action_due notice与原信箱，startup交原Bell source。组合option的`|N`和纯等待沿同源解析，最低30tick；本人可见战场来自原投影，不含敌方费用或隐藏单位。新决策／终局使旧行动信失效，MCP附加过滤与Bell读取共用notice事实，不新增正文存储或协议。
 - 系列赛到两胜即complete，未举行第三场cancelled；series、schedule及lifecycle共同控制后续可执行项，奖励按实际举行场次判全勤，未举行局不发奖。固定检查入口为`output/snow-action-wake-20261022/{action-wake,player-bell-transport}.test.mjs`，覆盖开局、到期、重放／ACK、恢复、终局取消、本人可见信息和2:0实际场次结算；范围与运行命令见同目录README。
 
+### 圣诞雪夜礼物铺
+
+[活动方案](christmas-2026-event-proposal.md) 对应 Web `apps/web/src/christmas/`、Main `apps/server/src/christmas/` 和 Farm `dist/christmas/`。人类通过已绑定门牌访问，小机复用共行。家具包在本机流式解压，校验后一次写入 IndexedDB。自然调度器按活动时间切换小雪并恢复常规日历。定向检查见 Web `limited/catalog.test.mjs`、Main `christmas/routes.test.ts` 和 Farm `tools/christmas*.test.mjs`。
+
 ## 正式农场三维与装饰接线（2026-09-07）
 
 - 画面入口：`apps/web/src/farm/scenes/field/{field-scene.tsx,scene-runtime.js,models/**}`；复用预览模型，实际地块驱动作物，统一世界坐标、相机和命中测试。默认相机相对目标(6.5,24,36)、zoom1.55；天空与前景草地填充可视区域。

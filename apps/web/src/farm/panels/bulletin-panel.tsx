@@ -67,9 +67,29 @@ function BulletinEmptyRow({
 }
 
 function BulletinSystemList({ bulletin }: { bulletin?: BoundBulletinRead | null }) {
+  const [christmas,setChristmas]=useState(false);
+  const [reminder,setReminder]=useState("");
+  useEffect(()=>{
+    const controller=new AbortController();
+    void fetch("/api/lingye/christmas",{
+      method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({op:"notice",args:{}}),signal:controller.signal,
+    }).then(async response=>{
+      if(!response.ok)return;
+      const result=await response.json();
+      if(!controller.signal.aborted)setChristmas(result.data?.active===true);
+      if(!controller.signal.aborted && typeof result.data?.reminder==="string")setReminder(result.data.reminder);
+    }).catch(()=>{ /* The regular bulletin remains available outside the event. */ });
+    return ()=>controller.abort();
+  },[]);
+  const alert=<>
+    {christmas && <li><a href="/christmas.html">雪夜礼物铺</a></li>}
+    {reminder && <BulletinEmptyRow label="圣诞活动" title="活动即将结束"
+    description={reminder} iconKey="panel.tool.dispatch"/>}</>;
   if (!bulletin) {
     return (
       <ul aria-label="叮咚播报列表" className="farm-bulletin__list">
+      {alert}
         <BulletinEmptyRow
           description="正在读取当前农场的真实播报。"
           iconKey="neighborhood.message-board"
@@ -92,6 +112,7 @@ function BulletinSystemList({ bulletin }: { bulletin?: BoundBulletinRead | null 
 
   return (
     <ul aria-label="叮咚播报列表" className="farm-bulletin__list">
+      {alert}
       {bulletin.humanNotices?.map(notice=>(
         <li className="farm-bulletin__empty" key={notice.id}>
           <img alt="" aria-hidden="true" src={getFarmAssetUrl("neighborhood.message-board")} />
@@ -170,7 +191,7 @@ function BulletinSystemList({ bulletin }: { bulletin?: BoundBulletinRead | null 
           title="当前无法读取"
         />
       ) : null}
-      {!hasEntries && !hasUnavailable ? (
+      {!christmas && !reminder && !hasEntries && !hasUnavailable ? (
         <BulletinEmptyRow
           description="任务、成熟提醒和最近留言都会按时间出现在这里。"
           iconKey="neighborhood.message-board"

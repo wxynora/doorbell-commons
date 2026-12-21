@@ -1,3 +1,4 @@
+import { christmasClient } from "./christmas/client.js";
 import {registerFarmNeighborhoodRoutes} from "./farm-neighborhood/routes.js";
 import {FarmNeighborhoodClient} from "./farm-neighborhood/client.js";
 import { MomentsPromotionClient } from "./moments/promotion-client.js";
@@ -747,6 +748,11 @@ const app = buildApp({
   mcpAccessService,
   mcpRuntime,
   halloweenClient,
+  christmasClient: christmasClient({
+    apiBaseUrl: serverConfig.farmApiBaseUrl,
+    requestTimeoutMs: serverConfig.upstreamRequestTimeoutMs,
+    serviceToken: serverConfig.farmServiceToken,
+  }),
   loungeService,
   residentSocialStore: database.residentSocialStore,
   sharedMemeService,
