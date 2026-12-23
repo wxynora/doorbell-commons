@@ -1,3 +1,4 @@
+import { prepareMessage } from "./server/doorbell/guestbook-prank.mjs";
 import {restoreMoment,momentNotice} from "./christmas/moment.js";
 import {installChristmas} from "./christmas/schema.js";
 import {stageChristmasRewards} from "./christmas/inventory.js";
@@ -168,7 +169,7 @@ function executeDoorbellFarmActionCore(farm, action, params, detail, now, christ
         : { ...body, ...(mysteryMerchantBuy ? { by: farm.id } : {}), token: farm.token };
     const suppressTogetherNotices = ["bag", "status", "visit"].includes(action);
     const result = runFarm(target, action, injected, social ? farm.id : body.id, now,
-        { detail, careerBenefits, suppressTogetherNotices, captureMoments: true });
+        { detail, careerBenefits, suppressTogetherNotices, captureMoments: true, doorbellMessage: action === "message" });
     if (action === "visit" && social && result.json?.ok === true)
         appendVisitWeatherOptions({ database: activeLingyeWorldDatabase, actor: readFarm(farm.id),
             target: readFarm(target), result, rules: activeWeatherUpgradeRuntime, now, residentId });
@@ -906,11 +907,13 @@ function runFarmCore(farmId, action, b, encArg, now, options = {}) {
             return { status: 400, json: { ok: false, text: reachable(poster) ? `你关闭了留言开关——先让 ${poster.humanName || "伴侣"} 帮你打开才能给别人留言。` : "你设了谢绝来访（闭门状态），不能给别人留言。" } };
         if ((f.blocked ?? []).includes(byId))
             return { status: 400, json: { ok: false, text: "你被对方拉黑了，不能在 TA 板上留言" } };
-        const text = String(b.text ?? "").trim();
+        let text = String(b.text ?? "").trim();
         if (!text)
             return { status: 400, json: { ok: false, text: "留言不能为空" } };
         if (text.length > MESSAGE_TEXT_MAX)
             return { status: 400, json: { ok: false, text: `留言最多 ${MESSAGE_TEXT_MAX} 字` } };
+        const prank = options.doorbellMessage ? prepareMessage(text) : undefined;
+        if (prank) text = prank.text;
         f.messages ??= [];
         f.messages.push({ id: randomUUID().replace(/-/g, "").slice(0, 6), by: byId, name: poster.name, text, at: now });
         if (f.messages.length > MESSAGES_MAX)
@@ -921,7 +924,7 @@ function runFarmCore(farmId, action, b, encArg, now, options = {}) {
         const freshTitles = checkTitles(poster); // 任务称号（留言可能完成任务）
         const moments = options.captureMoments ? recordMomentsActivities(poster, titleActivities(freshTitles), now) : [];
         saveKnownFarmChanges([f.id, poster.id], now);
-        return { status: 200, json: { ok: true, text: `💬 已在「${f.name}」的留言板留言。`, ...(moments.length ? {moment_activities:moments} : {}) } };
+        return { status: 200, json: { ok: true, text: `💬 已在「${f.name}」的留言板留言。` + (prank ? "\n" + prank.receipt : ""), ...(moments.length ? {moment_activities:moments} : {}) } };
     }
     // 删留言：主人(无by)删任意/清空(all)；留言者(带by)只能删自己那条
     if (action === "delete-message") {
