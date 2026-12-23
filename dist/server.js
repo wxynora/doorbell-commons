@@ -1,3 +1,5 @@
+import { cropLastWords } from "./crop-last-words.mjs";
+import { currentDayIndex } from "./time.js";
 import { prepareMessage } from "./server/doorbell/guestbook-prank.mjs";
 import {restoreMoment,momentNotice} from "./christmas/moment.js";
 import {installChristmas} from "./christmas/schema.js";
@@ -813,8 +815,9 @@ function runFarmCore(farmId, action, b, encArg, now, options = {}) {
                 console.error("[security] one successful crop theft could not be recorded");
             }
         }
+        const lastWords = r.ok ? cropLastWords(r.crop, f, thief, Number(b.plotId), now, currentDayIndex) : "";
         if (r.ok) {
-            pushSocialInbox(f, `🥷 「${thief.name}」偷了你的菜`, now);
+            pushSocialInbox(f, `🥷 「${thief.name}」偷了你的菜` + lastWords, now);
             commitNatureRemovedPlot(f, Number(b.plotId), "visitor", `steal:${thief.id}:${f.id}:${Number(b.plotId)}`, now);
         }
         const moments = r.ok && options.captureMoments ? recordMomentsActivities(thief, titleActivities(freshTitles), now) : [];
@@ -829,7 +832,7 @@ function runFarmCore(farmId, action, b, encArg, now, options = {}) {
         const reveal = r.isNewForThief ? `\n${harvestText(r.crop, r.quality, r.value, true, r.codexReward, false)}` : "";
         const caughtLine = theftCaughtLine({database:activeLingyeWorldDatabase,farms:allFarms(),
             residentForFarm:farm=>farmResidentId(activeLingyeWorldDatabase,farm),victim:f,actorFarmId:byId,now,securityResult,cropName:r.crop.name});
-        return { status: 200, json: { ok: true, text: `${got}${reveal}${caughtLine}\n${statusFooter(thief, now)}`, ...(securityResult ? { security: securityResult } : {}), ...vf(thief), ...(moments.length ? {moment_activities:moments} : {}) } };
+        return { status: 200, json: { ok: true, text: `${got}${lastWords}${reveal}${caughtLine}\n${statusFooter(thief, now)}`, ...(securityResult ? { security: securityResult } : {}), ...vf(thief), ...(moments.length ? {moment_activities:moments} : {}) } };
     }
     if (isGuardBribe) {
         const thief = getFarm(byId);
@@ -855,13 +858,14 @@ function runFarmCore(farmId, action, b, encArg, now, options = {}) {
             console.error("[security] one successful crop theft could not be recorded");
         }
         commitNatureRemovedPlot(f, pendingPlotId, "visitor", `steal:${thief.id}:${f.id}:${pendingPlotId}`, now);
-        pushSocialInbox(f, `🥷 「${thief.name}」用料理哄住看家狗后偷了你的菜`, now);
+        const lastWords = cropLastWords(r.crop, f, thief, pendingPlotId, now, currentDayIndex);
+        pushSocialInbox(f, `🥷 「${thief.name}」用料理哄住看家狗后偷了你的菜` + lastWords, now);
         save();
         const got = stealThiefText(r.crop) + `（${r.quality.name}·+${r.value}金）`;
         const reveal = r.isNewForThief ? `\n${harvestText(r.crop, r.quality, r.value, true, r.codexReward, false)}` : "";
         const caughtLine = theftCaughtLine({database:activeLingyeWorldDatabase,farms:allFarms(),
             residentForFarm:farm=>farmResidentId(activeLingyeWorldDatabase,farm),victim:f,actorFarmId:byId,now,securityResult,cropName:r.crop.name});
-        return { status: 200, json: { ok: true, text: `🍖 用「${r.dishName}」哄住了看家狗，继续原本那次偷菜；料理已消耗，没有重复计算出手或冷却。\n${got}${reveal}${caughtLine}\n${statusFooter(thief, now)}`, ...(securityResult ? { security: securityResult } : {}), ...vf(thief) } };
+        return { status: 200, json: { ok: true, text: `🍖 用「${r.dishName}」哄住了看家狗，继续原本那次偷菜；料理已消耗，没有重复计算出手或冷却。\n${got}${lastWords}${reveal}${caughtLine}\n${statusFooter(thief, now)}`, ...(securityResult ? { security: securityResult } : {}), ...vf(thief) } };
     }
     // 帮别人浇水：给对方加速 30 分钟 + 给浇水者(by)掉 1 瓶加速药水（1 家 1 天只能浇 1 次，防互刷）
     if (action === "water" && b.by) {
