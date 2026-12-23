@@ -892,9 +892,16 @@ function runFarmCore(farmId, action, b, encArg, now, options = {}) {
     if (action === "buy-potion-set" && b.by) {
         const buyer = getFarm(byId);
         advance(buyer, now);
+        // buyPotionSet refreshes the shop before checking availability and funds.
+        // A rejected visit skips save, so the next delta must see the original stock.
+        const previousShop = { ...f.shop };
+        const previousRng = f.rngState;
         const r = buyPotionSet(f, buyer, now);
-        if (!r.ok)
+        if (!r.ok) {
+            f.shop = previousShop;
+            f.rngState = previousRng;
             return { status: 400, json: { ok: false, text: r.error, ...vf(buyer) } };
+        }
         saveKnownFarmChanges([f.id, buyer.id], now);
         return { status: 200, json: { ok: true, text: `🎁 在「${f.name}」买下药水套装：+${r.qty} 瓶加速药水，-${r.cost}金。\n${statusFooter(buyer, now)}`, ...vf(buyer) } };
     }
