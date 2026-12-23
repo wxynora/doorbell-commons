@@ -1,8 +1,8 @@
 // One static batch per shape/finish, shared with the overview. No extra lights or render loop.
-export function dressStreet(ids,{add,box,leaf,cone,gable,lots,ground,bridgeHeight,bridgeX,riverSamples}){
+export function dressStreet(ids,{glows,add,box,leaf,cone,gable,lots,ground,bridgeHeight,bridgeX,riverSamples}){
  const red='#bd4942',pine='#29604b',wood='#8d5a42',gold='#e6d8ab',snow='#f6f2db';
  const has=id=>ids.includes(id);
- const bead=(x,y,z,r,c=gold)=>add(leaf,c,x,y,z,r,r,r);
+ const bead=(x,y,z,r,c=gold)=>{add(leaf,c,x,y,z,r,r,r);if(c===gold)glows.push([x,y,z,Math.max(2.5,r*10)]);};
  const post=(x,z,h)=>{const y=ground(x,z);add(box,wood,x,y+h/2,z,.28,h,.28);return y+h};
  const gift=(x,y,z,c)=>{
   add(box,c,x,y+.54,z,1.45,1.05,1.28);
@@ -64,6 +64,14 @@ export function dressStreet(ids,{add,box,leaf,cone,gable,lots,ground,bridgeHeigh
  for(const lot of lots){
   const {x,z,yaw:a}=lot;
   const at=(u,v)=>[x+u*Math.cos(a)+v*Math.sin(a),z-u*Math.sin(a)+v*Math.cos(a)];
+  if(has('lanterns')){
+   for(let j=-6;j<=6;j++){
+    const [X,Z]=at(j*.88,6.5);
+    const y=ground(x,z)+5.15+.042*j*j;
+    bead(X,y,Z,.31,j%3?gold:red);
+    if(Math.abs(j)===6)add(box,wood,X,y-3.32,Z,.18,6.64,.18);
+   }
+  }
   if(has('lanterns'))for(const u of [-2.15,2.15]){
    const [X,Z]=at(u,8.4),y=post(X,Z,3.55);
    bead(X,y,Z,.67);add(cone,red,X,y+.72,Z,.8,.58,.8,a);

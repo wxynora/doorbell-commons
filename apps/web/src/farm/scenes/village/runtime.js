@@ -1,3 +1,4 @@
+import {festiveSky} from './festive-sky.js';
 import {dressStreet} from './christmas-street.js';
 import * as T from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
@@ -63,7 +64,7 @@ export function planWalkways(lots,height,river){
 export function createVillage(host,{residents,onSelect,unlocked=[],environment={season:'spring',weather:'sunny',night:0}}){
  const scene=new T.Scene();scene.background=new T.Color('#dce8e3');scene.fog=new T.Fog('#dce8e3',210,420);
  const renderer=new T.WebGLRenderer({antialias:true});renderer.setPixelRatio(window.devicePixelRatio);renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.2;renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;
- // Static overview: one baked shadow pass, no per-frame animation or full household models.
+ // One baked shadow pass even during fireworks.
  host.append(renderer.domElement);const camera=new T.PerspectiveCamera(42,1,.1,600);
  camera.position.set(38,40,105);camera.lookAt(-8,4,8);
  const controls=new OrbitControls(camera,renderer.domElement);controls.target.set(-8,4,8);controls.enableDamping=false;controls.enableRotate=true;controls.minPolarAngle=Math.PI/3.2;controls.maxPolarAngle=Math.PI/2.2;
@@ -377,7 +378,12 @@ export function createVillage(host,{residents,onSelect,unlocked=[],environment={
   add(cone,'#6e715b',x,y+5.12,z,.7,.35,.7,Math.PI/4);
  }
  const stones=geometry(new T.BufferGeometry());stones.setAttribute('position',new T.Float32BufferAttribute(stoneVertices,3));stones.setAttribute('color',new T.Float32BufferAttribute(stoneColors,3));stones.computeVertexNormals();const stoneMaterial=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});materials.push(stoneMaterial);const stoneMesh=new T.Mesh(stones,stoneMaterial);stoneMesh.receiveShadow=true;scene.add(stoneMesh);
- dressStreet(unlocked,{add,box,leaf,cone,gable,lots,ground:distantGround,bridgeHeight,bridgeX,riverSamples});
+ const glows=[];
+ dressStreet(unlocked,{glows,add,box,leaf,cone,gable,lots,ground:distantGround,bridgeHeight,bridgeX,riverSamples});
+ const fireworks=unlocked.includes('snowparty');
+ const skyEffects=glows.length||fireworks?festiveSky(glows,fireworks,geometry,materials):null;
+ if(skyEffects)scene.add(skyEffects.points);
+ const started=performance.now();
  for(const b of batches.values()){const mesh=new T.InstancedMesh(b.g,b.m,b.poses.length);const o=new T.Object3D();b.poses.forEach((p,i)=>{o.position.set(p.x,p.y,p.z);o.scale.set(p.sx,p.sy,p.sz);o.rotation.y=p.ry;o.updateMatrix();mesh.setMatrixAt(i,o.matrix);});mesh.computeBoundingSphere();mesh.castShadow=b.g!==disk&&b.g!==patch;mesh.receiveShadow=true;scene.add(mesh);}
 
  // All lamp pools share one mesh; vertex alpha fades into the actual ground without dynamic lights.
@@ -437,6 +443,12 @@ export function createVillage(host,{residents,onSelect,unlocked=[],environment={
   ambient.intensity=(rainy?1.3:1.5)-night*(rainy?.5:.7);
   ambient.color.set(rainy?'#cfdae2':'#fff9e9').lerp(new T.Color('#c0c9db'),night);
   ambient.groundColor.set(rainy?'#788574':'#76836a').lerp(new T.Color('#79755f'),night);
+  if(skyEffects){
+   ambient.color.lerp(new T.Color("#7693ce"),night*.75);
+   sun.color.lerp(new T.Color("#7799ce"),night*.7);
+   skyEffects.points.visible=night>0;
+   skyEffects.uniforms.night.value=night;
+  }
   lampPools.visible=night>0;poolMaterial.opacity=night*.72;
   precipitation.visible=snowy;rain.visible=rainy;
   weatherMotion=rainy||snowy;weatherSnow=snowy;
@@ -472,9 +484,13 @@ export function createVillage(host,{residents,onSelect,unlocked=[],environment={
    if(weatherSnow)precipitationGeometry.attributes.position.needsUpdate=true;
    else updateRain();
   }
+  if(skyEffects?.points.visible){
+   skyEffects.uniforms.clock.value=(performance.now()-started)/1000;
+   skyEffects.uniforms.height.value=renderer.domElement.height;
+  }
   renderer.render(scene,camera);renderCount++;
   if(labelsDirty)renderLabels();
-  if(weatherMotion)invalidate();
+  if(weatherMotion||(fireworks&&skyEffects.points.visible))invalidate();
  }
  function invalidate(){if(frame===null&&!disposed&&active&&!document.hidden)frame=requestAnimationFrame(render);}
  function resize(){const {width,height}=host.getBoundingClientRect();if(!width||!height)return;const aspect=width/height;if(!initialized){if(aspect<.8){camera.position.set(17,43,125);controls.update();}controls.saveState();initialized=true;}camera.aspect=aspect;camera.updateProjectionMatrix();renderer.setSize(width,height);labelsDirty=true;invalidate();}
