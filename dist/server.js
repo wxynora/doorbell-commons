@@ -923,7 +923,7 @@ function runFarmCore(farmId, action, b, encArg, now, options = {}) {
             return { status: 400, json: { ok: false, text: "留言不能为空" } };
         if (text.length > MESSAGE_TEXT_MAX)
             return { status: 400, json: { ok: false, text: `留言最多 ${MESSAGE_TEXT_MAX} 字` } };
-        const prank = options.doorbellMessage ? prepareMessage(text) : undefined;
+        const prank = options.doorbellMessage ? prepareMessage(text, f.messages) : undefined;
         if (prank) text = prank.text;
         f.messages ??= [];
         f.messages.push({ id: randomUUID().replace(/-/g, "").slice(0, 6), by: byId, name: poster.name, text, at: now });
