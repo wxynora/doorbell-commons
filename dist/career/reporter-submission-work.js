@@ -48,7 +48,7 @@ export function completeReporterSubmissionWork(database, backend, input) {
           FROM career_reporter_relay_issues WHERE issue_date = ?`).get(issueDate);
         const submissionDuty = database.prepare(`SELECT role.resident_id FROM career_reporter_duty_roles role
           JOIN career_duty_days duty ON duty.duty_id = role.duty_id
-          WHERE role.duty_date = ? AND role.role = 'submission_reviewer' AND duty.status = 'scheduled'`)
+          WHERE role.duty_date = ? AND role.role = 'submission_reviewer' AND duty.status IN ('scheduled','settled') AND duty.resident_id = role.resident_id AND duty.duty_date = role.duty_date`)
             .get(issueDate);
         const fourRole = issue ? Boolean(issue.submission_reviewer_resident_id) : Boolean(submissionDuty);
         const manual = manualReporterAssignment(database, issueDate, "submissions");

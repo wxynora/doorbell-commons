@@ -66,6 +66,21 @@ function verifyServiceSilverSettlement(database, job, workerResidentId, receiptI
         throw new CareerDomainError("job_payment_receipt_unverified", "The settled service escrow journal is invalid");
     return receiptId;
 }
+// A submission decision can be acknowledged after the issue day's payroll closed.
+function submissionDuty(database, job, residentId) {
+    if (job.career !== "reporter" || job.source_type !== "reporter_daily_submission_reviewing" ||
+        job.object_type !== "reporter_submission_batch") return;
+    const date = job.object_id.slice("lingye-daily:".length);
+    if (job.object_id !== `lingye-daily:${date}` || job.job_id !== `reporter-relay-job:${date}:submission-reviewer` ||
+        job.source_id !== `${job.object_id}:submission-reviewing`) return;
+    return database.prepare(`SELECT duty.performance_rate_bps FROM career_reporter_duty_roles role
+        JOIN career_duty_days duty ON duty.duty_id=role.duty_id AND duty.duty_date=role.duty_date
+          AND duty.resident_id=role.resident_id
+        WHERE role.role='submission_reviewer' AND role.duty_date=? AND role.resident_id=?
+          AND duty.career='reporter' AND duty.institution='lingye_daily' AND duty.status IN ('scheduled','settled')`)
+        .get(date, residentId);
+}
+
 function reporterRelayRolePerformanceRate(database, jobId) {
     const manual = database.prepare(`SELECT duty.performance_rate_bps
       FROM career_reporter_manual_assignments assignment
@@ -434,7 +449,8 @@ export class CareerJobService {
                     .get(input.workerResidentId, job.career, dutyDate)
                 : null;
             const performanceRateBps = job.career === "reporter"
-                ? reporterRelayRolePerformanceRate(this.#database, job.job_id) ??
+                ? submissionDuty(this.#database, job, input.workerResidentId)?.performance_rate_bps ??
+                    reporterRelayRolePerformanceRate(this.#database, job.job_id) ??
                     duty?.performance_rate_bps ?? 10_000
                 : duty?.performance_rate_bps ?? 10_000;
             this.#database
@@ -697,7 +713,7 @@ export class CareerJobService {
                 }
             }
             const institution = institutionForCareer(job.career);
-            if (institution && !job.service_commission) {
+            if (institution && !job.service_commission && !submissionDuty(this.#database, job, workerResidentId)) {
                 const duty = this.#database
                     .prepare(`SELECT 1 FROM career_duty_days
              WHERE resident_id = ? AND career = ? AND institution = ? AND duty_date = ?
