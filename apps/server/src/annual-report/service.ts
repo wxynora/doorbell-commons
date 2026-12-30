@@ -33,6 +33,7 @@ export class AnnualReportService {
 
   /** Freezes every home at the opening moment; a restart afterwards only fills in missing ones. */
   start(): void {
+    this.options.store.fillMissingGames(YEAR);
     this.#timer = setTimeout(() => void this.freezeAll(), Math.max(0, ANNUAL_REPORT_OPENS_AT - this.#now()));
     this.#timer.unref();
   }

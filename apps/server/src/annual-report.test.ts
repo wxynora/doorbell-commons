@@ -42,8 +42,8 @@ function harness(t: TestContext) {
   message.run("m1", 1, residentId, at("2026-11-01T23:30:00")); message.run("m2", 2, residentId, at("2026-11-03T02:47:00")); message.run("m3", 3, residentId, at("2026-11-04T07:00:00"));
   const game = raw.prepare(`INSERT INTO annual_game_statistics(year,player_id,controller_type,resident_id,game_kind,scope,companion_id,companion_controller_type,companion_resident_id,games,losses,first_at,last_at)
     VALUES(2026,?,'resident',?,?,?,?,?,?,?,?,1,1)`);
-  game.run(residentId, residentId, "mahjong", "total", "", "", null, 9, 5); game.run(residentId, residentId, "uno", "total", "", "", null, 2, 1);
-  game.run(residentId, residentId, "mahjong", "companion", "h", "human", residentId, 7, 4);
+  game.run(`resident:${residentId}`, residentId, "mahjong", "total", "", "", null, 9, 5); game.run(`resident:${residentId}`, residentId, "uno", "total", "", "", null, 2, 1);
+  game.run(`resident:${residentId}`, residentId, "mahjong", "companion", "h", "human", residentId, 7, 4);
   raw.prepare("INSERT INTO snow_war_series(series_id,status,state_json,updated_at) VALUES('s','complete',?,'x')").run(JSON.stringify({ matches: [{ rounds: [
     { attackMember: residentId, defendMember: "b", winner: "A" }, { attackMember: "c", defendMember: residentId, winner: null }, { attackMember: "c", defendMember: "d", winner: "B" }] }] }));
 
@@ -141,4 +141,15 @@ test("农场客户端拒绝别家的回执", async () => {
   const input = { residentId: "r", farmDoorplate: "ABC234", farmHumanKey: "k" };
   assert.deepEqual(await client("ABC234").read(input), farmReport);
   await assert.rejects(client("DEF567").read(input));
+});
+
+test("重启只给漏掉牌局的报告补上牌局，其余数字和已读状态不变", async t => {
+  const h = harness(t); h.clock.value = ANNUAL_REPORT_OPENS_AT;
+  await h.service.freezeAll(); h.service.markPopupSeen(h.residentId);
+  const row = () => h.raw.prepare("SELECT * FROM annual_reports_2026").get();
+  const before = row();
+  h.raw.prepare("UPDATE annual_reports_2026 SET report_json=json_remove(report_json,'$.data.games')").run();
+  h.service.start(); h.service.stop();
+  const plain = (value: unknown) => { const { report_json, ...rest } = value as { report_json: string }; return { ...rest, report: JSON.parse(report_json) }; };
+  assert.deepEqual(plain(row()), plain(before));
 });

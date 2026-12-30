@@ -60,7 +60,7 @@ export class AnnualReportStore {
   }
 
   games(residentId: string, year: number): AnnualReportData["games"] {
-    const rows = new AnnualGameStatisticsStore(this.database).read(year, residentId, "resident") as {
+    const rows = new AnnualGameStatisticsStore(this.database).read(year, `resident:${residentId}`, "resident") as {
       game_kind: keyof typeof loungeGameNames; scope: string; companion_id: string; companion_controller_type: string;
       companion_resident_id: string | null; games: number; losses: number;
     }[];
@@ -77,6 +77,17 @@ export class AnnualReportStore {
     return { total: totals.reduce((sum, row) => sum + row.games, 0), lost: totals.reduce((sum, row) => sum + row.losses, 0),
       favorite: loungeGameNames[totals[0].game_kind],
       ...(buddy ? { buddy: { name: (buddy.human ? loungeHumanName : loungeDisplayName)(this.residentName(buddy.residentId)), together: buddy.together, lost: buddy.lost } } : {}) };
+  }
+
+  /** Reports frozen in the first minutes looked games up by the wrong player ID: add only that missing section. */
+  fillMissingGames(year: number): void {
+    const rows = this.database.prepare(`SELECT resident_id FROM annual_reports_2026
+      WHERE json_extract(report_json,'$.data.games') IS NULL`).all() as { resident_id: string }[];
+    for (const { resident_id: residentId } of rows) {
+      const games = this.games(residentId, year);
+      if (games) this.database.prepare("UPDATE annual_reports_2026 SET report_json=json_set(report_json,'$.data.games',json(?)) WHERE resident_id=?")
+        .run(JSON.stringify(games), residentId);
+    }
   }
 
   /** Finished rounds this resident actually commanded: the October war plus the tournament. */
