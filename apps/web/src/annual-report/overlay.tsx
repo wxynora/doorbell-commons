@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
 export const ANNUAL_REPORT_OPENS_AT = Date.parse("2026-12-30T21:30:00+08:00");
 export type AnnualReportScreen = "popup" | "report";
@@ -13,9 +13,12 @@ export async function readAnnualReportEntry(signal: AbortSignal): Promise<{ popu
 
 export function AnnualReportOverlay({ onAlbum, onClose, screen }: { onAlbum: () => void; onClose: () => void; screen: AnnualReportScreen }) {
   const frame = useRef<HTMLIFrameElement>(null);
+  // 没加载好之前不显示，也不挡住下面的点击。
+  const [ready, setReady] = useState(false);
   useEffect(() => {
     const listen = (event: MessageEvent<{ type?: string } | null>) => {
       if (event.origin !== window.location.origin || event.source !== frame.current?.contentWindow) return;
+      if (event.data?.type === "annual-report:ready") setReady(true);
       if (event.data?.type === "annual-report:album") onAlbum();
       if (event.data?.type === "annual-report:unavailable") onClose();
     };
@@ -23,5 +26,5 @@ export function AnnualReportOverlay({ onAlbum, onClose, screen }: { onAlbum: () 
     return () => window.removeEventListener("message", listen);
   }, [onAlbum, onClose]);
   return <iframe ref={frame} src={`/annual-report.html?view=${screen}`} title="2026 铃野年度报告"
-    style={{ position: "fixed", inset: 0, zIndex: 900, width: "100%", height: "100%", border: 0 }} />;
+    style={{ position: "fixed", inset: 0, zIndex: 900, width: "100%", height: "100%", border: 0, visibility: ready ? "visible" : "hidden" }} />;
 }

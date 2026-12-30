@@ -153,7 +153,7 @@ function buildDeck() {
           <polygon class="script-stroke" style="--d:120ms;" points="157,4 310,157 157,310 4,157" fill="none" stroke="rgba(122,57,42,0.32)" stroke-width="1"/>
         </svg>
         <div class="diamond-mask bloom-diamond">
-          <img class="living-art" src="/lingye/annual-2026/lingye-cover.webp" alt="" style="object-position:center 28%;" />
+          <img class="living-art" data-src="/lingye/annual-2026/lingye-cover.webp" alt="" style="object-position:center 28%;" />
           <canvas class="fx-overlay" id="fx0"></canvas>
         </div>
         <div class="shi-char m-reveal" style="left:4px;top:16px;--d:120ms;">铃</div>
@@ -196,9 +196,9 @@ function buildDeck() {
       </div>
 
       <div class="strips-wrap">
-        <div class="strip-col strip-1 shutter-up" style="--d:80ms;"><img src="/lingye/annual-2026/lingye-warm.webp" alt="" /></div>
-        <div class="strip-col strip-2 shutter-down" style="--d:160ms;"><img src="/lingye/annual-2026/lingye-warm.webp" alt="" /></div>
-        <div class="strip-col strip-3 shutter-up" style="--d:240ms;"><img src="/lingye/annual-2026/lingye-warm.webp" alt="" /></div>
+        <div class="strip-col strip-1 shutter-up" style="--d:80ms;"><img data-src="/lingye/annual-2026/lingye-warm.webp" alt="" /></div>
+        <div class="strip-col strip-2 shutter-down" style="--d:160ms;"><img data-src="/lingye/annual-2026/lingye-warm.webp" alt="" /></div>
+        <div class="strip-col strip-3 shutter-up" style="--d:240ms;"><img data-src="/lingye/annual-2026/lingye-warm.webp" alt="" /></div>
         <canvas class="fx-overlay" id="fx1"></canvas>
       </div>
 
@@ -230,7 +230,7 @@ function buildDeck() {
     <section class="slide" data-idx="2"><div class="slide-inner">
       <div class="mondrian">
         <div class="m-cell m-tall shutter-down" style="--d:60ms;">
-          <img class="living-art" src="/lingye/annual-2026/lingye-field.webp" alt="" style="object-position:center;" />
+          <img class="living-art" data-src="/lingye/annual-2026/lingye-field.webp" alt="" style="object-position:center;" />
           <canvas class="fx-overlay" id="fx2a"></canvas>
         </div>
 
@@ -248,7 +248,7 @@ function buildDeck() {
         </div>
 
         <div class="m-cell m-wide shutter-left" style="--d:210ms;">
-          <img class="living-art" src="/lingye/annual-2026/lingye-harvest.webp" alt="" style="object-position:center 26%;" />
+          <img class="living-art" data-src="/lingye/annual-2026/lingye-harvest.webp" alt="" style="object-position:center 26%;" />
         </div>
 
         <div class="m-mini-a m-reveal" style="--d:300ms;">
@@ -260,7 +260,7 @@ function buildDeck() {
 
         <div class="m-mini-b m-reveal" style="--d:340ms;">
           <div class="m-small-win shutter-up" style="--d:280ms;">
-            <img class="living-art" src="/lingye/annual-2026/lingye-fish.webp" alt="" style="object-position:35% center;" />
+            <img class="living-art" data-src="/lingye/annual-2026/lingye-fish.webp" alt="" style="object-position:35% center;" />
             <canvas class="fx-overlay" id="fx2c"></canvas>
           </div>
           <div style="display:flex;flex-direction:column;align-items:flex-end;justify-content:space-between;height:100%;">
@@ -300,7 +300,7 @@ function buildDeck() {
       </div>
 
       <div class="tsugaru-square shutter-center" style="--d:160ms;">
-        <img class="living-art" src="${d.smoky ? "/lingye/annual-2026/lingye-kitchen.webp" : "/lingye/annual-2026/lingye-stew.webp"}" alt="" style="object-position:center 78%;" />
+        <img class="living-art" data-src="${d.smoky ? "/lingye/annual-2026/lingye-kitchen.webp" : "/lingye/annual-2026/lingye-stew.webp"}" alt="" style="object-position:center 78%;" />
         <canvas class="fx-overlay" id="fx3"></canvas>
       </div>
 
@@ -323,8 +323,8 @@ function buildDeck() {
 
       <div class="window-stage">
         <div class="window-clip">
-          <img class="win-top-art" src="/lingye/annual-2026/lingye-water.webp" alt="" />
-          <img class="win-bot-art" src="${theft ? "/lingye/annual-2026/lingye-theft.webp" : "/lingye/annual-2026/lingye-guard.webp"}" alt="" />
+          <img class="win-top-art" data-src="/lingye/annual-2026/lingye-water.webp" alt="" />
+          <img class="win-bot-art" data-src="${theft ? "/lingye/annual-2026/lingye-theft.webp" : "/lingye/annual-2026/lingye-guard.webp"}" alt="" />
           <canvas class="fx-overlay" id="fx4"></canvas>
           <div class="mul-v1"></div>
           <div class="mul-v2"></div>
@@ -349,7 +349,7 @@ function buildDeck() {
     <!-- ==================== 5. 「富士山にのぼる展」 DETENTION / SECURITY + STAMP THUMP ==================== -->
     <section class="slide" data-idx="5"><div class="slide-inner">
       <div class="fuji-sky shutter-down" style="--d:40ms;">
-        <img class="living-art" src="${d.jailed ? "/lingye/annual-2026/lingye-jail.webp" : "/lingye/annual-2026/lingye-good.webp"}" alt="" style="object-position:center 20%;" />
+        <img class="living-art" data-src="${d.jailed ? "/lingye/annual-2026/lingye-jail.webp" : "/lingye/annual-2026/lingye-good.webp"}" alt="" style="object-position:center 20%;" />
         <canvas class="fx-overlay" id="fx5"></canvas>
         <div class="fuji-fade"></div>
       </div>
@@ -385,7 +385,7 @@ function buildDeck() {
     <!-- ==================== 6. 「Morning Vibes」 BANK + TICKET DISPENSE SCRATCHCARD ==================== -->
     <section class="slide" data-idx="6"><div class="slide-inner">
       <div class="mv-box shutter-center" style="--d:60ms;">
-        <img class="living-art" src="/lingye/annual-2026/lingye-bank.webp" alt="" style="object-position:center 38%;" />
+        <img class="living-art" data-src="/lingye/annual-2026/lingye-bank.webp" alt="" style="object-position:center 38%;" />
         <canvas class="fx-overlay" id="fx6"></canvas>
       </div>
 
@@ -429,7 +429,7 @@ function buildDeck() {
     <section class="slide" data-idx="7"><div class="slide-inner">
       <div class="yuki-frame">
         <div class="yuki-canvas-box shutter-down" style="--d:60ms;">
-          <img class="living-art" src="${npc?.name === "北衡" ? "/lingye/annual-2026/lingye-nightgood.webp" : "/lingye/annual-2026/lingye-night.webp"}" alt="" style="object-position:center 20%;" />
+          <img class="living-art" data-src="${npc?.name === "北衡" ? "/lingye/annual-2026/lingye-nightgood.webp" : "/lingye/annual-2026/lingye-night.webp"}" alt="" style="object-position:center 20%;" />
           <canvas class="fx-overlay" id="fx7"></canvas>
         </div>
         <div class="yuki-overlap m-reveal" style="--d:240ms;">
@@ -489,7 +489,7 @@ function buildDeck() {
     <!-- ==================== 9. FINALE — COLLECTIBLE SHEET + FIREWORKS ==================== -->
     <section class="slide" data-idx="9"><div class="slide-inner">
       <div class="finale-window shutter-down" style="--d:60ms;">
-        <img class="living-art" src="/lingye/annual-2026/lingye-finale.webp" alt="" style="object-position:center 38%;filter:brightness(0.76);" />
+        <img class="living-art" data-src="/lingye/annual-2026/lingye-finale.webp" alt="" style="object-position:center 38%;filter:brightness(0.76);" />
         <canvas class="fx-overlay" id="fx9"></canvas>
       </div>
 
@@ -631,12 +631,28 @@ function layoutDeck(activeIdx, dragY = 0, instant = false) {
   });
 }
 
+// 图只在翻到时加载：先这一页，这一页到齐了再备下一页，慢网也不会互相堵
+function loadPictures(i) {
+  const slide = document.querySelectorAll("#deck .slide")[i];
+  if (!slide) return Promise.resolve();
+  const waiting = [...slide.querySelectorAll("img[data-src]")].map(img => {
+    img.src = img.dataset.src; img.removeAttribute("data-src");
+    return img;
+  });
+  if (pageAt(i) === 8 && i !== currentSlide) {
+    const [first] = d.events;
+    waiting.push(...[first.img, first.cutout, `/lingye/annual-2026/lingye-cast-${first.id}.webp`].map(src => Object.assign(new Image(), { src })));
+  }
+  return Promise.all(waiting.map(img => img.complete ? null : new Promise(done => { img.onload = img.onerror = done; })));
+}
+
 function goToSlide(idx, instant = false) {
   const slides = document.querySelectorAll("#deck .slide");
   const total = slides.length;
   const clamped = Math.max(0, Math.min(total - 1, idx));
   const changed = clamped !== currentSlide;
   currentSlide = clamped;
+  loadPictures(clamped).then(() => { if (currentSlide === clamped) void loadPictures(clamped + 1); });
 
   layoutDeck(clamped, 0, instant);
 
@@ -831,7 +847,8 @@ function setupPopUpBook() {
   const folio=document.querySelector(".folio");
   folio.querySelectorAll(".bk-tab").forEach(el=>el.onclick=()=>flipBookPage(Number(el.dataset.bookidx)));
   folio.querySelectorAll("[data-dir]").forEach(el=>el.onclick=()=>flipBookPage(currentBookPage+Number(el.dataset.dir)));
-  flipBookPage(0);
+  currentBookPage = 0;
+  document.getElementById("bookRig").dataset.open = "yes"; // 翻到这一页时才打开并取图
 }
 /* =========================================================
    REFINED ATMOSPHERIC OVERLAY FX
@@ -1234,5 +1251,7 @@ async function start() {
   document.getElementById("popupSummary").innerHTML = `<strong>${d.farmName}</strong>（${d.humanName} &amp; ${d.aiName}）${d.popupLine}`;
   if (new URLSearchParams(location.search).get("view") === "report") openReport();
   else switchMode("popup");
+  // 能看能点了，外层才把这一页盖上来
+  if (window.parent !== window) window.parent.postMessage({ type: "annual-report:ready" }, location.origin);
 }
 start().catch(() => { if (window.parent !== window) window.parent.postMessage({ type: "annual-report:unavailable" }, location.origin); });
