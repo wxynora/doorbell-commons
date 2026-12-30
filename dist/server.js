@@ -75,6 +75,7 @@ import { resolveChefOriginalCookingReceipt } from "./domain/kitchen/original.js"
 import { farmCareerBenefits, farmDoorbellKitchenCareerBenefits, farmResidentId } from "./career/farm-benefits.js";
 import { constableExamTheftEligibility, farmActionTouchesLockedCareerObject, lockedCareerObjectText, startRegisteredP3Scheduler } from "./career/p3-commission-runtime.js";
 import { startConstableInterviewScheduler } from "./career/constable-interview-scheduler.js";
+import { startYearEndBaselines } from "./annual-statistics/baseline.js";
 import { startRanchRaidScheduler } from "./server/ranch-raid-scheduler.js";
 import { loadConstableInterviewBank } from "./career/constable-interview-bank.js";
 import { advanceNatureGameplay, applyDroughtWatering, collectFloodFishForFarm, commitNatureFarmReconciliation, commitNatureRemovedPlot, preflightNatureWeatherActivation, prepareP3ForNewBinding, startNatureRuntimeScheduler } from "./nature-runtime.js";
@@ -1482,6 +1483,7 @@ export function startServer(port, host = "127.0.0.1", options = {}) {
         stopNatureScheduler = startNatureRuntimeScheduler({ christmasOpensAt });
     }
     const stopConstableInterviewScheduler = startConstableInterviewScheduler(lingyeWorldDatabase, lingyeWorldBackend);
+    const stopYearEndBaselines = startYearEndBaselines(lingyeWorldDatabase);
     ranchRaidScheduler = startRanchRaidScheduler();
     const server = createServer((req, res) => withFarmMutationScope(async () => {
         const url = new URL(req.url ?? "/", `http://localhost:${port}`);
@@ -1747,6 +1749,7 @@ export function startServer(port, host = "127.0.0.1", options = {}) {
         unbindP3NatureDayGate?.();
         stopNatureScheduler();
         stopConstableInterviewScheduler();
+        stopYearEndBaselines();
         ranchRaidScheduler.stop();
         employmentStopped = true;
         if (employmentTimer)
