@@ -7,7 +7,7 @@ import type { AnnualReportEvents, AnnualReportRow, AnnualReportStore, FrozenAnnu
 import { annualReportNotice, composeAnnualReport, renderAnnualReport, type AnnualReportData } from "./text.js";
 
 const YEAR = 2026;
-export const ANNUAL_REPORT_OPENS_AT = Date.parse("2026-12-31T20:00:00+08:00");
+export const ANNUAL_REPORT_OPENS_AT = Date.parse("2026-12-30T21:30:00+08:00");
 const YEAR_START = Date.parse("2026-01-01T00:00:00+08:00");
 const YEAR_END = Date.parse("2027-01-01T00:00:00+08:00");
 const SHARE_TITLE = "2026 铃野年度报告";
