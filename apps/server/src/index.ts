@@ -12,6 +12,8 @@ import { MomentsRaffleFarmClient, MomentsRaffleScheduler } from "./moments/raffl
 import { LedgerExhibitionFarmClient, LedgerExhibitionSettlement } from "./moments/ledger-exhibition-rewards.js";
 import { MomentsAgentActions } from "./moments/agent-actions.js";
 import { MomentsToolOptions } from "./moments/tool-options.js";
+import { AnnualReportFarmClient } from "./annual-report/client.js";
+import { AnnualReportService } from "./annual-report/service.js";
 import { MomentsTool } from "./moments/tool.js";
 import { MomentsGiftService } from "./moments/gift-service.js";
 import { MomentsFarmGiftClient } from "./moments/farm-gift-client.js";
@@ -653,7 +655,19 @@ const togetherStartup = createTogetherStartup({
 bellService.addWakeSource(togetherStartup.bell);
 const refreshTogetherControl = () => { void togetherStartup.reconcile().catch(reportBellError); };
 process.on("SIGUSR2", refreshTogetherControl);
+const annualReport = new AnnualReportService({
+  store: database.createAnnualReportStore(),
+  farm: new AnnualReportFarmClient({ apiBaseUrl: serverConfig.farmApiBaseUrl,
+    serviceToken: serverConfig.farmServiceToken, requestTimeoutMs: serverConfig.upstreamRequestTimeoutMs }),
+  moments: momentsStore,
+  options: momentsOptions,
+  residents: () => database.listActiveHumanCommunities().flatMap(({ resident, farmBinding }) => farmBinding.farmHumanKey === null ? []
+    : [{ residentId: resident.residentId, farmDoorplate: farmBinding.farmDoorplate, farmHumanKey: farmBinding.farmHumanKey }]),
+  onError: reportBellError,
+});
+annualReport.start();
 const mcpRuntime = new DoorbellMcpRuntime({
+  annualReport,
   momentsTools,
   momentsProgression,
   mainActivity,
@@ -719,6 +733,7 @@ const lingyeDailyService = new LingyeDailyService({
   editorRewards:lingyeDailyRewards,
 });
 const app = buildApp({
+  annualReport,
   momentsStore,
   momentsGifts,
   togetherBoard: togetherStartup,

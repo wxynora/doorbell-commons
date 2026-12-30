@@ -6,6 +6,7 @@ import { MomentsRaffles, type RaffleFarmPort } from "./moments/raffle.js";
 import { createCommunityTogether, togetherIdentity } from "./together/community.js";
 import { createSnowTournamentDomain } from "./together/tournament/assembly.js";
 import { SnowLiveService } from "./together/live-service.js";
+import { AnnualReportStore } from "./annual-report/store.js";
 import { queueTogetherControl, togetherControls } from "./together/control-store.js";
 import { takeResidentMailboxNotifications as takeMailboxNotifications } from "./mailbox-notification-store.js";
 import {ResidentProfileStore} from "./resident-profile/store.js";
@@ -4680,6 +4681,10 @@ export class CommunityDatabase {
 
   createSnowTournamentDomain(dependencies: Parameters<typeof createSnowTournamentDomain>[1]) {
     return createSnowTournamentDomain(this.#database, dependencies);
+  }
+
+  createAnnualReportStore(): AnnualReportStore {
+    return new AnnualReportStore(this.#database);
   }
 
   createSnowLiveService() {

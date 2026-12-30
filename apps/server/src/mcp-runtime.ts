@@ -1,3 +1,5 @@
+import { annualReportOption } from "./annual-report/text.js";
+import type { AnnualReportService } from "./annual-report/service.js";
 import { renderServiceProposalReceipt } from "./service-proposal-notification.js";
 import type { MomentsPromotions } from "./moments/promotion.js";
 import type { MomentsToolPort } from "./moments/tool.js";
@@ -178,7 +180,7 @@ function isHalloweenCandyEatCall(params: unknown): boolean {
   const parsed = registered.operation.argsSchema.safeParse(call.args);
   if (!parsed.success || !isPlainObject(parsed.data)) return false;
   return call.op === "farm.together.choose" && parsed.data.action !== "chat" &&
-    (isHalloweenCandyEatOption(parsed.data.option) || isChristmasOption(parsed.data.option));
+    (isHalloweenCandyEatOption(parsed.data.option) || isChristmasOption(parsed.data.option) || parsed.data.option === annualReportOption);
 }
 
 function jsonRpcSuccess(id: JsonRpcId, result: unknown): JsonRpcSuccess {
@@ -374,6 +376,7 @@ function protocolVersionError(
 }
 
 export interface DoorbellMcpRuntimeOptions {
+  annualReport?: Pick<AnnualReportService, "isOpen" | "readForResident" | "statusNotice">;
   momentsTools?: MomentsToolPort;
   statusNotifications?: Pick<MomentsStatusNotifications, "report" | "dailySummary">;
   momentsPromotions?: Pick<MomentsPromotions, "report" | "reportSponsored">;
@@ -501,6 +504,7 @@ export class DoorbellMcpRuntime {
   readonly #faultReports: FaultReports | undefined;
   readonly #momentsTools: MomentsToolPort | undefined;
   readonly #statusNotifications: DoorbellMcpRuntimeOptions["statusNotifications"];
+  readonly #annualReport: DoorbellMcpRuntimeOptions["annualReport"];
   readonly #momentsPromotions: DoorbellMcpRuntimeOptions["momentsPromotions"];
   readonly #momentsExhibitionStatus: DoorbellMcpRuntimeOptions["momentsExhibitionStatus"];
   readonly #momentsProgression: DoorbellMcpRuntimeOptions["momentsProgression"];
@@ -538,6 +542,7 @@ export class DoorbellMcpRuntime {
   constructor(options: DoorbellMcpRuntimeOptions) {
     this.#momentsTools = options.momentsTools;
     this.#statusNotifications = options.statusNotifications;
+    this.#annualReport = options.annualReport;
     this.#momentsPromotions = options.momentsPromotions;
     this.#momentsExhibitionStatus = options.momentsExhibitionStatus;
     this.#momentsProgression = options.momentsProgression;
@@ -1005,6 +1010,19 @@ export class DoorbellMcpRuntime {
       if(!this.#snowTools)return doorbellToolError("UNKNOWN_OP",{op:helpOperation});
       return helpToolResult(renderFarmHelp(helpOperation));
     }
+    // The annual report stands alone: no activity time, progression, farm action or appended status.
+    if (op === "farm.together.choose" && this.#annualReport?.isOpen()) {
+      const choice = parsed.data as { action?: unknown; option?: unknown };
+      if (choice.action !== "chat" && choice.option === annualReportOption) {
+        try {
+          const text = await this.#annualReport.readForResident({ residentId: context.residentId,
+            farmDoorplate: context.farmDoorplate, farmHumanKey: context.farmHumanKey });
+          if (text) return { content: textContent(text), isError: false };
+        } catch (error) {
+          return this.#faultToolError("UPSTREAM_UNAVAILABLE", { op }, error);
+        }
+      }
+    }
     const shouldAppendStatus = this.#noteValidFarmCall(context.residentId);
     const operation = registered.operation;
     const { detail, businessArgs } = stripDetail(parsed.data);
@@ -1150,8 +1168,9 @@ export class DoorbellMcpRuntime {
     const notice = this.#statusSection(() => this.#statusNotifications?.report(residentId, renderMomentsStatusCounts));
     const promotion = this.#statusSection(() => this.#momentsPromotions?.report(residentId, now));
     const exhibition = this.#statusSection(() => this.#momentsExhibitionStatus?.(now));
+    const annual = this.#statusSection(() => this.#annualReport?.statusNotice(residentId));
     const moments = [exhibition, sponsored, summary, notice, promotion].filter(Boolean).join("\n");
-    return [daily, moments, status].filter(Boolean).join("\n\n");
+    return [annual, daily, moments, status].filter(Boolean).join("\n\n");
   }
 
   #statusSection(read: () => string | undefined): string | undefined {

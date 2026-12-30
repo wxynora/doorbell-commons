@@ -1,5 +1,6 @@
 export const CANDIDATE_TWO_PUBLIC_ASSET_GLOBS = [
   "public/candidate-two/*.{png,svg,webp}",
+  "public/lingye/annual-2026/lingye-cover.webp",
   "public/lingye/glimmer/**/*.{jpg,png,webp}",
   "public/lingye/institutions/*.avif",
   "public/lingye/labels/{animal-hospital,bank,commercial-street,detention-center,doorbell-community,farm-ranch,glimmer-meadow,lingye-daily,lingye-public-security-office,vocational-school}.png",

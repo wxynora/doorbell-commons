@@ -61,6 +61,7 @@ import { ResidencePermitTransition } from "./components/residence-permit-transit
 import { FarmLazyBoundary, FarmLazyFailure, FarmLazyLoading } from "./farm/page/farm-lazy-boundary";
 import { LingyeBackgroundMusic } from "./lingye/lingye-background-music";
 import { readMidAutumn, type MidAutumnView } from "./mid-autumn/api";
+import { ANNUAL_REPORT_OPENS_AT, AnnualReportOverlay, readAnnualReportEntry, type AnnualReportScreen } from "./annual-report/overlay";
 import {
   buildCandidateTwoDemoPreset,
   type CandidateTwoAction,
@@ -406,6 +407,7 @@ function authenticatedState(
 
 function authenticatedViewState(
   appState: Extract<AppState, { stage: "authenticated" }>,
+  annualReportReady: boolean,
 ): CandidateTwoViewState {
   return {
     stage: "authenticated",
@@ -421,7 +423,7 @@ function authenticatedViewState(
     sharedMemeCreatePending: appState.sharedMemeCreatePending,
     sharedMemeDetail: appState.sharedMemeDetail,
     sharedMemes: appState.sharedMemes,
-    lingye: appState.lingye,
+    lingye: { ...appState.lingye, annualReportReady },
     mailbox: appState.mailbox,
     ownerProfileCareer: appState.ownerProfileCareer,
     ownerProfileActivity: appState.ownerProfileActivity,
@@ -819,6 +821,31 @@ function LiveApp() {
       });
   }, [appState.stage]);
 
+  // 年报：开放时刻一到就问一次本家有没有；有就放进纪念册，没看过弹窗的进铃野地图时弹一次。
+  const [annualReportScreen, setAnnualReportScreen] = useState<AnnualReportScreen | null>(null);
+  const [annualReportReady, setAnnualReportReady] = useState(false);
+  const [annualPopupPending, setAnnualPopupPending] = useState(false);
+  useEffect(() => {
+    setAnnualReportScreen(null);
+    setAnnualReportReady(false);
+    setAnnualPopupPending(false);
+    if (!authenticatedResidentId) return;
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => {
+      void readAnnualReportEntry(controller.signal).then((entry) => {
+        if (!entry || controller.signal.aborted) return;
+        setAnnualReportReady(true);
+        setAnnualPopupPending(!entry.popupSeen);
+      }).catch(() => {});
+    }, Math.max(0, ANNUAL_REPORT_OPENS_AT - Date.now()));
+    return () => { window.clearTimeout(timer); controller.abort(); };
+  }, [authenticatedResidentId]);
+  useEffect(() => {
+    if (!annualPopupPending || !lingyeMapActive || activeInternalPage !== "community") return;
+    setAnnualPopupPending(false);
+    setAnnualReportScreen("popup");
+  }, [activeInternalPage, annualPopupPending, lingyeMapActive]);
+
   const midAutumnRead = appState.stage === "authenticated" ? appState.lingye.midAutumn : null;
 
   useEffect(() => {
@@ -1146,6 +1173,11 @@ function LiveApp() {
 
       if (action.type === "lingye-mid-autumn-open") {
         if (appState.stage === "authenticated") openMidAutumnPage();
+        return;
+      }
+
+      if (action.type === "lingye-annual-report-open") {
+        if (appState.stage === "authenticated" && annualReportReady) setAnnualReportScreen("report");
         return;
       }
 
@@ -1516,8 +1548,14 @@ function LiveApp() {
       openFarmPage,
       openLoungePage,
       openMidAutumnPage,
+      annualReportReady,
     ],
   );
+  const closeAnnualReport = useCallback(() => setAnnualReportScreen(null), []);
+  const openAnnualReportAlbum = useCallback(() => {
+    setAnnualReportScreen(null);
+    void handleCandidateAction({ type: "lingye-memorial-open" });
+  }, [handleCandidateAction]);
 
   if (appState.stage === "checking-session") {
     return <SessionCheckingScreen />;
@@ -1588,7 +1626,7 @@ function LiveApp() {
         onAction={handleCandidateAction}
         onLoungeViewport={updateLoungeViewport}
         screenCommand={candidateTwoScreenCommand}
-        state={authenticatedViewState(appState)}
+        state={authenticatedViewState(appState, annualReportReady)}
       />
       </div>
       {appState.stage === "authenticated" && momentsOpen ? <MomentsEntry key={appState.identity.resident.resident_id} residentId={appState.identity.resident.resident_id} residentName={appState.identity.resident.resident_name} onBack={closeMoments} /> : null}
@@ -1596,6 +1634,13 @@ function LiveApp() {
         active={!loungeOpen && (lingyeScreenActive || farmOpen)}
         controlVisible={lingyeMapActive && !farmOpen}
       />
+      {appState.stage === "authenticated" && annualReportScreen ? (
+        <AnnualReportOverlay
+          onAlbum={openAnnualReportAlbum}
+          onClose={closeAnnualReport}
+          screen={annualReportScreen}
+        />
+      ) : null}
       {appState.stage === "authenticated" && showBellAccess ? (
         <BellAccessPanel onClose={() => setShowBellAccess(false)} />
       ) : null}

@@ -337,6 +337,8 @@ import {
   SharedMemeBackendAuthenticationError,
   type SharedMemeBackendService,
 } from "./shared-meme-backend-service.js";
+import { registerAnnualReportRoutes } from "./annual-report/routes.js";
+import type { AnnualReportService } from "./annual-report/service.js";
 import {
   SharedMemeDuplicateError,
   SharedMemeInvalidInputError,
@@ -346,6 +348,7 @@ import {
 } from "./shared-meme-service.js";
 
 export interface BuildAppOptions {
+  annualReport?: AnnualReportService;
   momentsStore?: MomentsStore;
   momentsGifts?: MomentsGiftService;
   togetherBoard?: TogetherBoardPort;
@@ -1828,6 +1831,7 @@ export function buildApp(options: BuildAppOptions): FastifyInstance {
   });
   if (options.snowLive) registerSnowLiveRoutes(app, { registrationAuth: options.registrationAuth, live: options.snowLive, secureCookies: options.secureCookies });
   if (options.momentsStore) registerMomentsHumanRoutes(app, { store: options.momentsStore, gifts: options.momentsGifts, registrationAuth: options.registrationAuth, secureCookies: options.secureCookies });
+  if (options.annualReport) registerAnnualReportRoutes(app, { service: options.annualReport, registrationAuth: options.registrationAuth, secureCookies: options.secureCookies });
   if (options.christmasClient) registerChristmasRoutes(app, {
     registrationAuth: options.registrationAuth, client: options.christmasClient, secureCookies: options.secureCookies,
   });

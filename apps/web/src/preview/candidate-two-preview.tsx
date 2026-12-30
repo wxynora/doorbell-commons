@@ -433,6 +433,8 @@ export type CandidateTwoViewState =
         glimmer: CandidateTwoLingyeReadState<BoundGlimmerRead>;
         memorial: CandidateTwoLingyeReadState<BoundQixiMemorialRead>;
         midAutumn: CandidateTwoLingyeReadState<MidAutumnView>;
+        /** 本家的年报已经生成，纪念册里放它的票。 */
+        annualReportReady: boolean;
         together: CandidateTwoLingyeReadState<BoundTogetherRead>;
       };
     };
@@ -1135,6 +1137,7 @@ export function buildCandidateTwoDemoPreset(
         glimmer: { stage: "idle" },
         memorial: { stage: "idle" },
         midAutumn: { stage: "idle" },
+        annualReportReady: false,
         together: { stage: "idle" },
       },
     },
@@ -1288,6 +1291,7 @@ export type CandidateTwoAction =
   | { type: "lingye-snow-live-open" }
   | { type: "lingye-memorial-open" }
   | { type: "lingye-mid-autumn-open" }
+  | { type: "lingye-annual-report-open" }
   | { type: "lingye-together-open" }
   | { type: "lingye-presence-change"; active: boolean; mapActive: boolean }
   | { type: "home-mailbox-list"; category: MailboxCategory | null; page: number }
@@ -1336,6 +1340,7 @@ const candidateTwoActionKeys = {
   "lingye-snow-live-open": ["type"],
   "lingye-memorial-open": ["type"],
   "lingye-mid-autumn-open": ["type"],
+  "lingye-annual-report-open": ["type"],
   "lingye-together-open": ["type"],
   "lingye-presence-change": ["type", "active", "mapActive"],
   "home-mailbox-list": ["type", "category", "page"],
@@ -1631,6 +1636,7 @@ export function parseCandidateTwoAction(value: unknown): CandidateTwoAction | nu
     type === "lingye-snow-live-open" ||
     type === "lingye-memorial-open" ||
     type === "lingye-mid-autumn-open" ||
+    type === "lingye-annual-report-open" ||
     type === "lingye-together-open" ||
     type === "owner-profile-career-open" ||
     type === "lounge-open" ||
@@ -5050,6 +5056,19 @@ const LINGYE_PLACE_SCREENS = `
                                 <span class="candidate2-memorial-index-action">查看回忆 <span aria-hidden="true">›</span></span>
                             </span>
                         </button>
+                        <button class="candidate2-memorial-demo candidate2-annual-memorial-demo" type="button" aria-label="查看 2026 铃野年度报告" onclick="openLingyeAnnualReport()" data-memorial-event="annual" data-memorial-category="annual" data-memorial-editor-id="annual-event-card" data-memorial-editor-name="年度报告票券" data-memorial-editor-fill hidden>
+                            <span class="candidate2-memorial-index-number"><strong>03</strong><small>2026</small></span>
+                            <span class="candidate2-memorial-index-copy">
+                                <small>年度回顾</small>
+                                <strong>年度报告</strong>
+                                <span>铃野年度来信</span>
+                                <time datetime="2026-12-31">2026.12.31</time>
+                            </span>
+                            <span class="candidate2-memorial-index-banner">
+                                <img src="/lingye/annual-2026/lingye-cover.webp" alt="" draggable="false">
+                                <span class="candidate2-memorial-index-action">查看回忆 <span aria-hidden="true">›</span></span>
+                            </span>
+                        </button>
                     </main>
                     </div>
                 </div>
@@ -5893,6 +5912,12 @@ ${CHRISTMAS_STYLES}
         .candidate2-mid-autumn-memorial-demo {
             position: absolute;
             top: 75px;
+            left: 0;
+        }
+
+        .candidate2-annual-memorial-demo {
+            position: absolute;
+            top: 150px;
             left: 0;
         }
 
@@ -8047,6 +8072,10 @@ const LINGYE_SCRIPT = `
         sendAction({ type: 'lingye-mid-autumn-open' });
     }
 
+    function openLingyeAnnualReport() {
+        sendAction({ type: 'lingye-annual-report-open' });
+    }
+
     let midAutumnEntryTimer = 0;
     function syncMidAutumnMapEntry() {
         const midAutumnEntry = document.querySelector('.candidate2-lingye-mid-autumn-entry');
@@ -8077,6 +8106,7 @@ const LINGYE_SCRIPT = `
     let lingyeMemorialFilter = 'all';
     let qixiMemorialReady = false;
     let midAutumnMemorialReady = false;
+    let annualReportReady = false;
 
     function setLingyeMemorialFilter(filter) {
         if (filter !== 'all' && filter !== 'festival') return;
@@ -8089,8 +8119,10 @@ const LINGYE_SCRIPT = `
         document.querySelectorAll('.candidate2-memorial-list [data-memorial-category]').forEach((card) => {
             const ready = card.dataset.memorialEvent === 'mid-autumn'
                 ? midAutumnMemorialReady
-                : qixiMemorialReady;
-            card.hidden = (window.__doorbellCandidateDemo && card.dataset.memorialEvent === 'mid-autumn')
+                : card.dataset.memorialEvent === 'annual'
+                    ? annualReportReady
+                    : qixiMemorialReady;
+            card.hidden = (window.__doorbellCandidateDemo && Boolean(card.dataset.memorialEvent))
                 || (!window.__doorbellCandidateDemo && !ready)
                 || (filter !== 'all' && card.dataset.memorialCategory !== filter);
         });
@@ -8145,6 +8177,7 @@ const LINGYE_SCRIPT = `
         'tab-festival': { color: '#dfc6e2', rotate: 0, scale: 0.52, x: -2.7, y: 17.7, z: -2, kind: null, text: '节日' },
         'event-card': { color: '#ffffff', rotate: 0.6, scale: 0.45, x: -89.5, y: -76.8, z: 10, kind: null, text: null },
         'mid-autumn-event-card': { color: '#ffffff', rotate: 0.6, scale: 0.45, x: -89.5, y: -76.8, z: 10, kind: null, text: null },
+        'annual-event-card': { color: '#ffffff', rotate: 0.6, scale: 0.45, x: -89.5, y: -76.8, z: 10, kind: null, text: null },
         'event-number': { color: null, rotate: 0, scale: 1, x: -0.5, y: -3.2, z: 10, kind: null, text: null },
         'event-title': { color: null, rotate: 0, scale: 1, x: 0.1, y: 0, z: 10, kind: null, text: '七夕活动' },
         'event-theme': { color: null, rotate: 0, scale: 1, x: 0, y: 0, z: 10, kind: null, text: '灯河有信' },
@@ -8341,7 +8374,8 @@ const LINGYE_SCRIPT = `
     function applyMemorialEditorState(element) {
         const state = memorialEditorState(element);
         element.hidden = Boolean(state.deleted) ||
-            (element.dataset.memorialEvent === 'mid-autumn' && !midAutumnMemorialReady);
+            (element.dataset.memorialEvent === 'mid-autumn' && !midAutumnMemorialReady) ||
+            (element.dataset.memorialEvent === 'annual' && !annualReportReady);
         element.style.translate = state.x + 'px ' + state.y + 'px';
         element.style.scale = String(state.scale);
         element.style.rotate = state.rotate + 'deg';
@@ -10574,11 +10608,20 @@ const CANDIDATE_RUNTIME_SCRIPT = `
         scheduleMemorialLayoutFit('index');
     }
 
+    function applyLiveAnnualReportState(ready) {
+        annualReportReady = Boolean(ready);
+        const empty = document.querySelector('.candidate2-memorial-empty');
+        if (empty && annualReportReady) empty.hidden = true;
+        setLingyeMemorialFilter(lingyeMemorialFilter);
+        scheduleMemorialLayoutFit('index');
+    }
+
     function applyLiveLingyeState(lingye) {
         if (!lingye) return;
         applyLiveGlimmerState(lingye.glimmer);
         applyLiveQixiMemorialState(lingye.memorial);
         applyLiveMidAutumnState(lingye.midAutumn);
+        applyLiveAnnualReportState(lingye.annualReportReady);
         applyLiveTogetherState(lingye.together);
     }
 

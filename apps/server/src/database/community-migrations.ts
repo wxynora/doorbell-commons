@@ -20,7 +20,7 @@ import { tournamentEngine } from "../together/tournament/engine-adapter.js";
 import { validateSnowMatchRuntime } from "../together/tournament/match-host.js";
 import { readRoundRecovery } from "../together/tournament/relational-match-view.js";
 
-export const COMMUNITY_DATABASE_SCHEMA_VERSION = 68;
+export const COMMUNITY_DATABASE_SCHEMA_VERSION = 69;
 const DAILY_POLL_SCHEMA_SQL = `
   CREATE TABLE lingye_daily_polls (
     issue_date TEXT PRIMARY KEY,
@@ -3345,6 +3345,20 @@ CREATE TABLE lingye_daily_farm_question_citations (
       }
     }
     database.pragma('user_version = 68');
+  })();
+
+  if (databaseSchemaVersion < 69) database.transaction(() => {
+    database.exec(`
+      CREATE TABLE annual_reports_2026 (
+        resident_id TEXT PRIMARY KEY REFERENCES residents(resident_id) ON DELETE CASCADE,
+        report_json TEXT NOT NULL CHECK(json_valid(report_json)),
+        generated_at INTEGER NOT NULL,
+        popup_seen_at INTEGER,
+        title_claimed_at INTEGER,
+        resident_read_at INTEGER
+      );
+    `);
+    database.pragma('user_version = 69');
   })();
 
 }

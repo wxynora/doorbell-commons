@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>2026 铃野年度报告</title>
+  <link rel="stylesheet" href="/src/annual-report/page.css">
+</head>
+<body>
+  <div class="viewport-shell">
+    <div class="app-frame">
+      <div class="mode-layer" id="mode-story" hidden>
+        <div class="reel-top">
+          <span id="slideCounter"></span>
+          <button type="button" id="quickToMemorial">收进纪念册</button>
+        </div>
+        <div class="reel-rail" id="reelDots"></div>
+        <main class="deck" id="deck" aria-label="2026 铃野年度报告"></main>
+      </div>
+
+      <div class="mode-layer" id="mode-popup" hidden>
+        <div class="popup-stage">
+          <img class="popup-map-bg" src="/lingye/map.webp" alt="铃野地图" />
+          <div class="popup-sheet" id="popupSheet">
+            <div id="popupBell"></div>
+            <div class="micro" style="color:var(--terra);">LINGYE EXHIBITION · 2026.12.31</div>
+            <h1 style="margin:8px 0 10px;font-family:var(--serif);font-size:22px;font-weight:400;letter-spacing:0.16em;">2026 铃野年度来信</h1>
+            <p id="popupSummary" style="margin:0 0 16px;font-size:12.5px;line-height:1.85;color:var(--ink-soft);"></p>
+            <div style="font-family:var(--serif);font-size:12px;color:var(--terra-deep);border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:7px 0;margin-bottom:18px;">
+              ✧ 拆信附赠 2026 年度限定称号
+            </div>
+            <button type="button" class="btn-ink" id="openFromPopup" style="width:100%;margin-bottom:8px;">上滑开启年度报告</button>
+            <button type="button" class="btn-line" id="keepInMemorial" style="width:100%;">先收进纪念册</button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="export-modal" id="exportModal" hidden>
+    <div class="export-box">
+      <div style="font-family:var(--serif);font-size:14px;letter-spacing:0.12em;margin-bottom:10px;">2026 铃野年度展藏明信片</div>
+      <img id="exportImg" alt="2026 铃野年度明信片" />
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <a id="exportDownload" download="lingye-2026-annual.png" class="btn-ink" style="text-decoration:none;">保存长图</a>
+        <button type="button" id="closeExport" class="btn-line">关闭</button>
+      </div>
+    </div>
+  </div>
+  <script type="module" src="/src/annual-report/page.js"></script>
+</body>
+</html>
