@@ -5,7 +5,7 @@ import { ANNUAL_TITLE_ID, claimAnnualTitle } from "../../annual-statistics/title
 import { titleById } from "../../titles.js";
 
 const YEAR = 2026;
-export const ANNUAL_REPORT_OPENS_AT = Date.parse("2026-12-31T20:00:00+08:00");
+export const ANNUAL_REPORT_OPENS_AT = Date.parse("2026-12-30T21:30:00+08:00");
 
 export async function handleDoorbellAnnualReport(req, res, method, runtime, action) {
   if (!requireDoorbellService(req, res, method)) return;
