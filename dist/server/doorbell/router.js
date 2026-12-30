@@ -13,6 +13,7 @@ import { handleGlimmerEditor } from "./glimmer-editor.js";
 import { handleDoorbellMidAutumn } from "./mid-autumn.js";
 import { handleDoorbellGameEconomyBalances, handleDoorbellGameEconomySettle } from "./game-economy.js";
 import { handleDoorbellLoungePet } from "./lounge-pet.js";
+import { handleDoorbellAnnualReport } from "./annual-report.js";
 import { handleDailyReporterTransfer } from "./daily-transfer.js";
 import { handleDoorbellGameReaction } from "./game-reaction.js";
 import { handleDoorbellHumanFarmDecorations } from "./farm-decoration.js";
@@ -195,6 +196,11 @@ export function createDoorbellInternalHandler(executeFarmAction, lingyeActionExe
             return true;
         }
         if (parts.join("/") === "internal/doorbell/glimmer-editor") { await handleGlimmerEditor(req,res,method); return true; }
+        if (parts[0] === "internal" && parts[1] === "doorbell" && parts[2] === "annual-report" &&
+            parts.length === 4 && ["read", "title"].includes(parts[3])) {
+            await handleDoorbellAnnualReport(req, res, method, constableInterviewRuntime, parts[3]);
+            return true;
+        }
         if (parts[0] === "internal" && parts[1] === "doorbell" && parts[2] === "lounge-pet" && parts.length === 3) {
             await handleDoorbellLoungePet(req, res, method, constableInterviewRuntime);
             return true;
